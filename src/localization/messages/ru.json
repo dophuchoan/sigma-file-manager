@@ -682,7 +682,6 @@
     "uiZoomDecrease": "уменьшение масштаба интерфейса",
     "closeCurrentTab": "Закрыть текущую вкладку/закрыть окно приложения",
     "restoreLastClosedTab": "Восстановить последнюю закрытую вкладку",
-    "switchToNextTab": "Переключиться на следующую вкладку",
     "switchToPreviousTab": "Переключиться на предыдущую вкладку",
     "toggleAddressBar": "Открыть редактор адреса с текущим путём",
     "openEntry": "Открыть редактор адреса",
@@ -723,7 +722,17 @@
     "deleteSelectedItemsFromDrive": "Удалить с диска",
     "moveCurrentDirectoryToTrash": "Переместить текущий каталог в корзину",
     "deleteCurrentDirectoryFromDrive": "Удалить текущий каталог с диска",
-    "toggleCommandPalette": "Открыть / закрыть палитру команд"
+    "toggleCommandPalette": "Открыть / закрыть палитру команд",
+    "switchToPreviouslyUsedTab": "Switch to previously used tab",
+    "switchToTabGroup1": "Switch to tab 1",
+    "switchToTabGroup2": "Switch to tab 2",
+    "switchToTabGroup3": "Switch to tab 3",
+    "switchToTabGroup4": "Switch to tab 4",
+    "switchToTabGroup5": "Switch to tab 5",
+    "switchToTabGroup6": "Switch to tab 6",
+    "switchToTabGroup7": "Switch to tab 7",
+    "switchToTabGroup8": "Switch to tab 8",
+    "switchToTabGroup9": "Switch to tab 9"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

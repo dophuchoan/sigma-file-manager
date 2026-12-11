@@ -184,9 +184,10 @@ onBeforeUnmount(() => {
             @drag-start="previewEnabled = false"
             @drag-end="previewEnabled = true"
           >
-            <template #item="{ item }">
+            <template #item="{ item, index }">
               <Tab
                 :tab-group="(item as TabType[])"
+                :tab-group-index="index"
                 :preview-enabled="previewEnabled"
                 :user-directories="userDirectories"
                 @close-tab="closeTabGroup($event)"

@@ -77,6 +77,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     entryPath: string;
   }>>([]);
   const closedTabGroupHistory = ref<ClosedTabGroupHistoryEntry[]>([]);
+  // Most-recently-used tab group identities (first tab id of each group),
+  // most recent first. Runtime-only: never persisted to user data.
+  const recentlyUsedTabGroupIds = ref<string[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
   const pendingLaunchReveal = computed(() => pendingLaunchRevealQueue.value[0] ?? null);
 
@@ -109,6 +112,45 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       preloadDefaultTab();
     }
   });
+
+  function getTabGroupIdentity(tabGroup: TabGroup | null | undefined): string | null {
+    return tabGroup?.[0]?.id ?? null;
+  }
+
+  function pruneRecentlyUsedTabGroups() {
+    const existingIds = new Set(
+      (currentWorkspace.value?.tabGroups ?? [])
+        .map(tabGroup => getTabGroupIdentity(tabGroup))
+        .filter((id): id is string => id !== null),
+    );
+    recentlyUsedTabGroupIds.value = recentlyUsedTabGroupIds.value
+      .filter(id => existingIds.has(id));
+  }
+
+  function recordTabGroupUse(tabGroup: TabGroup | null | undefined) {
+    const identity = getTabGroupIdentity(tabGroup);
+
+    if (!identity) {
+      return;
+    }
+
+    recentlyUsedTabGroupIds.value = [
+      identity,
+      ...recentlyUsedTabGroupIds.value.filter(id => id !== identity),
+    ];
+  }
+
+  // Keep the MRU list in sync when tab groups are closed, restored,
+  // reordered, split, or separated outside the normal open path.
+  watch(
+    () => (currentWorkspace.value?.tabGroups ?? [])
+      .map(tabGroup => getTabGroupIdentity(tabGroup) ?? '')
+      .join('\n'),
+    () => {
+      pruneRecentlyUsedTabGroups();
+      recordTabGroupUse(currentTabGroup.value);
+    },
+  );
 
   function getCurrentTabGroup(workspace: Workspace) {
     return workspace.tabGroups[workspace.currentTabGroupIndex || 0];
@@ -581,6 +623,65 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return true;
   }
 
+  /**
+   * Selects the tab group at the given 0-based index in the current
+   * workspace. Returns false when the index is out of range.
+   */
+  async function switchToTabGroupByIndex(index: number): Promise<boolean> {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace || !Number.isInteger(index)) {
+      return false;
+    }
+
+    const tabGroup = workspace.tabGroups[index];
+
+    if (!tabGroup) {
+      return false;
+    }
+
+    if (index === (workspace.currentTabGroupIndex || 0)) {
+      recordTabGroupUse(tabGroup);
+      return true;
+    }
+
+    await openTabGroup(tabGroup);
+    return true;
+  }
+
+  /**
+   * Switches to the most recently used tab group other than the current
+   * one, so repeated calls toggle between the two latest groups.
+   * Returns false when there is no previously used group to switch to.
+   */
+  async function switchToPreviouslyUsedTabGroup(): Promise<boolean> {
+    const workspace = currentWorkspace.value;
+
+    if (!workspace || workspace.tabGroups.length < 2) {
+      return false;
+    }
+
+    pruneRecentlyUsedTabGroups();
+
+    const currentIdentity = getTabGroupIdentity(currentTabGroup.value);
+    const previousIdentity = recentlyUsedTabGroupIds.value
+      .find(id => id !== currentIdentity);
+
+    if (!previousIdentity) {
+      return false;
+    }
+
+    const previousTabGroup = workspace.tabGroups
+      .find(tabGroup => getTabGroupIdentity(tabGroup) === previousIdentity);
+
+    if (!previousTabGroup) {
+      return false;
+    }
+
+    await openTabGroup(previousTabGroup);
+    return true;
+  }
+
   function findTabGroupIndexByPath(path: string): number {
     const normalized = normalizePath(path);
     return currentWorkspace.value?.tabGroups?.findIndex(
@@ -639,7 +740,13 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     const index = Math.max(0, newTabGroupGroupIndex);
 
     if (currentWorkspace.value && currentWorkspace.value.tabGroups[index]) {
+      // Record the outgoing group before switching so the MRU list always
+      // knows where Ctrl+Tab should return to, even on the first switch
+      // after startup or after workspaces were loaded from storage.
+      recordTabGroupUse(currentTabGroup.value);
       currentWorkspace.value.currentTabGroupIndex = index;
+      recordTabGroupUse(currentWorkspace.value.tabGroups[index]);
+      pruneRecentlyUsedTabGroups();
     }
   }
 
@@ -1071,6 +1178,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     consumeCurrentTabPathNavigationRequest,
     restoreLastClosedTabGroup,
     switchToAdjacentTabGroup,
+    switchToTabGroupByIndex,
+    switchToPreviouslyUsedTabGroup,
+    recentlyUsedTabGroupIds,
     openOrFocusTabGroup,
     preloadDefaultTab,
     getDirEntry,

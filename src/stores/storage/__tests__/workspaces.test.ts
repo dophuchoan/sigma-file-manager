@@ -417,6 +417,118 @@ describe('workspaces storage duplicate tabs', () => {
     expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('third-tab');
   });
 
+  it('switches to a tab group by its 0-based index', async () => {
+    mockDirectoryReadResponses();
+
+    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
+    const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
+    const thirdTab = createTab('third-tab', 'C:/Users/aleks/Third');
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [
+      createWorkspace([
+        [firstTab],
+        [secondTab],
+        [thirdTab],
+      ]),
+    ];
+
+    await expect(workspacesStore.switchToTabGroupByIndex(2)).resolves.toBe(true);
+    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(2);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('third-tab');
+
+    // Already current: handled, stays put.
+    await expect(workspacesStore.switchToTabGroupByIndex(2)).resolves.toBe(true);
+    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(2);
+
+    // Out of range: no-op.
+    await expect(workspacesStore.switchToTabGroupByIndex(3)).resolves.toBe(false);
+    await expect(workspacesStore.switchToTabGroupByIndex(-1)).resolves.toBe(false);
+    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(2);
+  });
+
+  it('toggles to the previously used tab group', async () => {
+    mockDirectoryReadResponses();
+
+    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
+    const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
+    const thirdTab = createTab('third-tab', 'C:/Users/aleks/Third');
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [
+      createWorkspace([
+        [firstTab],
+        [secondTab],
+        [thirdTab],
+      ]),
+    ];
+
+    // No previously used group yet.
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup()).resolves.toBe(false);
+    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(0);
+
+    await workspacesStore.openTabGroup([thirdTab]);
+    expect(workspacesStore.currentWorkspace?.currentTabGroupIndex).toBe(2);
+
+    // Ctrl+Tab returns to the first group, pressing again toggles back.
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup()).resolves.toBe(true);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('first-tab');
+
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup()).resolves.toBe(true);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('third-tab');
+
+    // Visiting another group makes it the new toggle target.
+    await workspacesStore.switchToTabGroupByIndex(1);
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup()).resolves.toBe(true);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('third-tab');
+  });
+
+  it('prunes closed tab groups from the previously used list', async () => {
+    mockDirectoryReadResponses();
+
+    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
+    const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
+    const thirdTab = createTab('third-tab', 'C:/Users/aleks/Third');
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [
+      createWorkspace([
+        [firstTab],
+        [secondTab],
+        [thirdTab],
+      ]),
+    ];
+
+    await workspacesStore.openTabGroup([secondTab]);
+    await workspacesStore.openTabGroup([thirdTab]);
+    await workspacesStore.closeTabGroup([secondTab]);
+
+    expect(workspacesStore.recentlyUsedTabGroupIds).not.toContain('second-tab');
+
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup()).resolves.toBe(true);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('first-tab');
+  });
+
+  it('keeps previously used order across tab group reordering', async () => {
+    mockDirectoryReadResponses();
+
+    const firstTab = createTab('first-tab', 'C:/Users/aleks/First');
+    const secondTab = createTab('second-tab', 'C:/Users/aleks/Second');
+    const thirdTab = createTab('third-tab', 'C:/Users/aleks/Third');
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [
+      createWorkspace([
+        [firstTab],
+        [secondTab],
+        [thirdTab],
+      ]),
+    ];
+
+    await workspacesStore.openTabGroup([secondTab]);
+    await workspacesStore.setTabs([[thirdTab], [secondTab], [firstTab]]);
+
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('second-tab');
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup()).resolves.toBe(true);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('first-tab');
+  });
+
   it('keeps the current tab when only one tab group is open', async () => {
     mockDirectoryReadResponses();
 

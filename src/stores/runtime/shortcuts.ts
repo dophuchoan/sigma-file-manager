@@ -538,8 +538,11 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    // Keeps the historical id and Ctrl+Tab default for settings
+    // compatibility, but now switches to the previously used tab group
+    // (MRU toggle) instead of the next adjacent tab group.
     id: 'switchToNextTab',
-    labelKey: 'shortcuts.switchToNextTab',
+    labelKey: 'shortcuts.switchToPreviouslyUsedTab',
     defaultKeys: {
       ctrl: true,
       key: 'Tab',
@@ -566,6 +569,20 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     },
     isReadOnly: false,
   },
+  ...Array.from({ length: 9 }, (_, index): ShortcutDefinition => ({
+    id: `switchToTabGroup${index + 1}` as ShortcutId,
+    labelKey: `shortcuts.switchToTabGroup${index + 1}`,
+    defaultKeys: {
+      ctrl: true,
+      key: String(index + 1),
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  })),
   {
     id: 'openTerminal',
     labelKey: 'shortcuts.openCurrentDirInTerminal',

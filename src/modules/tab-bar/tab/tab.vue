@@ -41,11 +41,12 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { useShortcutsStore, type ShortcutId } from '@/stores/runtime/shortcuts';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
 
 interface Props {
   tabGroup: Tab[];
+  tabGroupIndex?: number;
   previewEnabled: boolean;
   userDirectories: UserDirectory[];
 }
@@ -56,6 +57,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   tabGroup: () => ([]),
+  tabGroupIndex: -1,
 });
 
 const emit = defineEmits<Emits>();
@@ -165,6 +167,19 @@ function getTabIcon(tab: Tab): Component {
 }
 
 const tabIcons = computed(() => props.tabGroup.map(getTabIcon));
+
+// Small order note matching the Ctrl+1..Ctrl+9 shortcuts. Groups past
+// the ninth have no number shortcut, so they get no badge.
+const shortcutNumber = computed(() => {
+  const number = (props.tabGroupIndex ?? -1) + 1;
+  return number >= 1 && number <= 9 ? number : null;
+});
+
+const shortcutLabel = computed(() => (
+  shortcutNumber.value
+    ? shortcutsStore.getShortcutLabel(`switchToTabGroup${shortcutNumber.value}` as ShortcutId)
+    : ''
+));
 
 function tabOnClick(tabGroup: Tab[]) {
   if (isLongPressing.value) {
@@ -285,6 +300,11 @@ onBeforeUnmount(() => {
             @mouseenter="handleTabMouseEnter"
             @mouseleave="handleTabMouseLeave"
           >
+            <span
+              v-if="shortcutNumber"
+              class="tab__shortcut-number"
+              aria-hidden="true"
+            >{{ shortcutNumber }}</span>
             <template
               v-for="(tab, index) in props.tabGroup"
               :key="tab.id"
@@ -384,6 +404,12 @@ onBeforeUnmount(() => {
               {{ getPathDisplayValue(tab.path) }}
             </div>
           </div>
+          <div
+            v-if="shortcutLabel"
+            class="tab__tooltip-shortcut"
+          >
+            {{ shortcutLabel }}
+          </div>
         </span>
       </TooltipContent>
     </Tooltip>
@@ -447,6 +473,27 @@ onBeforeUnmount(() => {
   background-color: var(--drop-target-background);
   outline: var(--drop-target-outline);
   outline-offset: var(--drop-target-outline-offset);
+}
+
+.tab__shortcut-number {
+  display: inline-flex;
+  min-width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  border-radius: 4px;
+  background-color: hsl(var(--foreground) / 8%);
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tab[is-active="true"] .tab__shortcut-number {
+  background-color: hsl(var(--primary) / 22%);
+  color: var(--tab-accent);
 }
 
 .tab__segment {
@@ -528,6 +575,12 @@ onBeforeUnmount(() => {
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tab__tooltip-shortcut {
+  margin-top: 6px;
+  color: hsl(var(--foreground) / 50%);
+  font-size: 12px;
 }
 
 .tab__tooltip-content {

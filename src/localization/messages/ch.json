@@ -653,7 +653,6 @@
     "uiZoomDecrease": "用户界面缩放减少",
     "closeCurrentTab": "关闭当前选项卡/关闭应用程序窗口",
     "restoreLastClosedTab": "恢复上次关闭的标签页",
-    "switchToNextTab": "切换到下一个标签页",
     "switchToPreviousTab": "切换到上一个标签页",
     "toggleAddressBar": "使用当前路径打开地址编辑器",
     "openEntry": "打开地址编辑器",
@@ -694,7 +693,17 @@
     "deleteSelectedItemsFromDrive": "从驱动器中删除",
     "moveCurrentDirectoryToTrash": "将当前目录移至垃圾箱",
     "deleteCurrentDirectoryFromDrive": "从驱动器中删除当前目录",
-    "toggleCommandPalette": "打开/关闭命令面板"
+    "toggleCommandPalette": "打开/关闭命令面板",
+    "switchToPreviouslyUsedTab": "Switch to previously used tab",
+    "switchToTabGroup1": "Switch to tab 1",
+    "switchToTabGroup2": "Switch to tab 2",
+    "switchToTabGroup3": "Switch to tab 3",
+    "switchToTabGroup4": "Switch to tab 4",
+    "switchToTabGroup5": "Switch to tab 5",
+    "switchToTabGroup6": "Switch to tab 6",
+    "switchToTabGroup7": "Switch to tab 7",
+    "switchToTabGroup8": "Switch to tab 8",
+    "switchToTabGroup9": "Switch to tab 9"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

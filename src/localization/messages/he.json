@@ -682,7 +682,6 @@
     "uiZoomDecrease": "הקטן את זום הממשק",
     "closeCurrentTab": "סגור את הלשונית הנוכחית / סגור את חלון היישום",
     "restoreLastClosedTab": "שחזר את הלשונית האחרונה שנסגרה",
-    "switchToNextTab": "עבור ללשונית הבאה",
     "switchToPreviousTab": "עבור ללשונית הקודמת",
     "toggleAddressBar": "פתח את עורך הכתובת עם הנתיב הנוכחי",
     "openEntry": "פתח את עורך הכתובת",
@@ -723,7 +722,17 @@
     "moveSelectedItemsToTrash": "העבר לאשפה",
     "deleteSelectedItemsFromDrive": "מחק מהכונן",
     "moveCurrentDirectoryToTrash": "העבר את התיקייה הנוכחית לאשפה",
-    "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן"
+    "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן",
+    "switchToPreviouslyUsedTab": "Switch to previously used tab",
+    "switchToTabGroup1": "Switch to tab 1",
+    "switchToTabGroup2": "Switch to tab 2",
+    "switchToTabGroup3": "Switch to tab 3",
+    "switchToTabGroup4": "Switch to tab 4",
+    "switchToTabGroup5": "Switch to tab 5",
+    "switchToTabGroup6": "Switch to tab 6",
+    "switchToTabGroup7": "Switch to tab 7",
+    "switchToTabGroup8": "Switch to tab 8",
+    "switchToTabGroup9": "Switch to tab 9"
   },
   "dialogs": {
     "homeBannerPickerDialog": {

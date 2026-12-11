@@ -1088,8 +1088,8 @@ async function handleRestoreLastClosedTabShortcut() {
   return workspacesStore.restoreLastClosedTabGroup();
 }
 
-async function handleSwitchToNextTabShortcut() {
-  return workspacesStore.switchToAdjacentTabGroup('next');
+async function handleSwitchToPreviouslyUsedTabShortcut() {
+  return workspacesStore.switchToPreviouslyUsedTabGroup();
 }
 
 async function handleSwitchToPreviousTabShortcut() {
@@ -1275,8 +1275,25 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('duplicateCurrentTab', handleDuplicateCurrentTabShortcut);
   shortcutsStore.registerHandler('closeCurrentTab', handleCloseCurrentTabShortcut);
   shortcutsStore.registerHandler('restoreLastClosedTab', handleRestoreLastClosedTabShortcut);
-  shortcutsStore.registerHandler('switchToNextTab', handleSwitchToNextTabShortcut);
+  shortcutsStore.registerHandler('switchToNextTab', handleSwitchToPreviouslyUsedTabShortcut);
   shortcutsStore.registerHandler('switchToPreviousTab', handleSwitchToPreviousTabShortcut);
+  const tabGroupShortcutIds = [
+    'switchToTabGroup1',
+    'switchToTabGroup2',
+    'switchToTabGroup3',
+    'switchToTabGroup4',
+    'switchToTabGroup5',
+    'switchToTabGroup6',
+    'switchToTabGroup7',
+    'switchToTabGroup8',
+    'switchToTabGroup9',
+  ] as const;
+  tabGroupShortcutIds.forEach((shortcutId, index) => {
+    shortcutsStore.registerHandler(
+      shortcutId,
+      () => workspacesStore.switchToTabGroupByIndex(index),
+    );
+  });
   shortcutsStore.registerHandler('openTerminal', handleOpenTerminalShortcut);
   shortcutsStore.registerHandler('openTerminalAdmin', handleOpenTerminalAdminShortcut);
   shortcutsStore.registerHandler('navigateUp', event => callActivePaneNavigate('navigateUp', event));

@@ -653,7 +653,6 @@
     "uiZoomDecrease": "diminution du zoom de l'interface utilisateur",
     "closeCurrentTab": "Fermer l'onglet actuel / fermer la fenêtre de l'application",
     "restoreLastClosedTab": "Restaurer le dernier onglet fermé",
-    "switchToNextTab": "Passer à l'onglet suivant",
     "switchToPreviousTab": "Passer à l'onglet précédent",
     "toggleAddressBar": "Ouvrir l'éditeur d'adresse avec le chemin actuel",
     "openEntry": "Ouvrir l'éditeur d'adresse",
@@ -694,7 +693,17 @@
     "deleteSelectedItemsFromDrive": "Supprimer du lecteur",
     "moveCurrentDirectoryToTrash": "Déplacer le répertoire actuel vers la corbeille",
     "deleteCurrentDirectoryFromDrive": "Supprimer le répertoire actuel du lecteur",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "Open / close command palette",
+    "switchToPreviouslyUsedTab": "Switch to previously used tab",
+    "switchToTabGroup1": "Switch to tab 1",
+    "switchToTabGroup2": "Switch to tab 2",
+    "switchToTabGroup3": "Switch to tab 3",
+    "switchToTabGroup4": "Switch to tab 4",
+    "switchToTabGroup5": "Switch to tab 5",
+    "switchToTabGroup6": "Switch to tab 6",
+    "switchToTabGroup7": "Switch to tab 7",
+    "switchToTabGroup8": "Switch to tab 8",
+    "switchToTabGroup9": "Switch to tab 9"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {

@@ -66,6 +66,7 @@ function onDragStart() {
           <slot
             name="item"
             :item="item"
+            :index="index"
           />
         </div>
       </Draggable>

@@ -654,6 +654,40 @@ describe('shortcuts store', () => {
     expect(previousTabEvent.defaultPrevented).toBe(true);
   });
 
+  it('matches Ctrl+1 and Ctrl+9 for switching to a tab group by number', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const firstGroupHandler = vi.fn();
+    const ninthGroupHandler = vi.fn();
+
+    shortcutsStore.registerHandler('switchToTabGroup1', firstGroupHandler);
+    shortcutsStore.registerHandler('switchToTabGroup9', ninthGroupHandler);
+
+    expect(shortcutsStore.getShortcutLabel('switchToTabGroup1')).toBe('Ctrl+1');
+    expect(shortcutsStore.getShortcutLabel('switchToTabGroup9')).toBe('Ctrl+9');
+
+    const firstEvent = new KeyboardEvent('keydown', {
+      key: '1',
+      code: 'Digit1',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    const ninthEvent = new KeyboardEvent('keydown', {
+      key: '9',
+      code: 'Digit9',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    await expect(shortcutsStore.handleKeydown(firstEvent)).resolves.toBe(true);
+    await expect(shortcutsStore.handleKeydown(ninthEvent)).resolves.toBe(true);
+    expect(firstGroupHandler).toHaveBeenCalledTimes(1);
+    expect(ninthGroupHandler).toHaveBeenCalledTimes(1);
+    expect(firstEvent.defaultPrevented).toBe(true);
+    expect(ninthEvent.defaultPrevented).toBe(true);
+  });
+
   it('prevents Ctrl+Tab default behavior before async shortcut handlers finish', async () => {
     const shortcutsStore = useShortcutsStore();
 
