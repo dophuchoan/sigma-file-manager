@@ -15,9 +15,10 @@ import {
 } from '@/modules/home/background-storage-keys';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusion-blend';
+import { DEFAULT_SPLIT_ORIENTATION, isSplitOrientation } from '@/types/user-settings';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const USER_SETTINGS_SCHEMA_VERSION = 29;
+export const USER_SETTINGS_SCHEMA_VERSION = 30;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -497,6 +498,14 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
 
     if (grouping === undefined || grouping === null) {
       await storage.set('navigator.grouping', 'kind');
+    }
+  }
+
+  if (fromVersion === 29 && toVersion === 30) {
+    const splitOrientation = await storage.get<unknown>('navigator.splitOrientation');
+
+    if (!isSplitOrientation(splitOrientation)) {
+      await storage.set('navigator.splitOrientation', DEFAULT_SPLIT_ORIENTATION);
     }
   }
 

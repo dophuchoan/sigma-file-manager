@@ -372,4 +372,33 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get('navigator.grouping')).toBe('none');
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
   });
+
+  it('defaults split orientation to vertical when migrating from schema version 29', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.splitOrientation')).toBe('vertical');
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+    expect(storage.save).toHaveBeenCalledOnce();
+  });
+
+  it('resets an invalid split orientation and keeps a saved horizontal one', async () => {
+    const invalidStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      'navigator.splitOrientation': 'diagonal',
+    });
+    const savedStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 29,
+      'navigator.splitOrientation': 'horizontal',
+    });
+
+    await migrateUserSettingsStorage(invalidStorage);
+    await migrateUserSettingsStorage(savedStorage);
+
+    expect(invalidStorage.values.get('navigator.splitOrientation')).toBe('vertical');
+    expect(savedStorage.values.get('navigator.splitOrientation')).toBe('horizontal');
+  });
 });

@@ -22,6 +22,7 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
     },
     boldActiveTabTitle: false,
     splitViewMode: 'split',
+    splitOrientation: 'vertical',
     layout: {
       type: {
         title: 'listLayout',

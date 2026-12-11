@@ -5,8 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
+  COLUMN_ANCESTOR_WIDTH,
+  COLUMN_COLLAPSED_WIDTH,
+  COLUMN_CURRENT_MIN_WIDTH,
+  COLUMN_CURRENT_NARROW_MIN_WIDTH,
   getColumnAncestorPaths,
   isActiveColumnEntry,
+  resolveColumnLayout,
   sortColumnEntries,
 } from '../file-browser-columns';
 
@@ -123,5 +128,115 @@ describe('isActiveColumnEntry', () => {
   it('matches the folder leading to the next column', () => {
     expect(isActiveColumnEntry('D:/work', 'D:/work/')).toBe(true);
     expect(isActiveColumnEntry('D:/other', 'D:/work')).toBe(false);
+  });
+});
+
+describe('resolveColumnLayout', () => {
+  function states(columnCount: number, containerWidth: number) {
+    return resolveColumnLayout(columnCount, containerWidth).map(item => item.state);
+  }
+
+  function totalWidth(columnCount: number, containerWidth: number) {
+    return resolveColumnLayout(columnCount, containerWidth)
+      .reduce((sum, item) => sum + item.width, 0);
+  }
+
+  it('returns nothing for no columns and a lone current column at the root', () => {
+    expect(resolveColumnLayout(0, 1200)).toEqual([]);
+    expect(resolveColumnLayout(1, 1200)).toEqual([
+      {
+        state: 'current',
+        width: COLUMN_CURRENT_MIN_WIDTH,
+      },
+    ]);
+  });
+
+  it('keeps shallow paths fully expanded in a wide pane', () => {
+    expect(states(3, 1200)).toEqual(['ancestor', 'ancestor', 'current']);
+    expect(resolveColumnLayout(3, 1200)[0].width).toBe(COLUMN_ANCESTOR_WIDTH);
+  });
+
+  it('collapses older ancestors of a deep path, nearest ones stay full', () => {
+    // C:/Sandbox/Sandbox/NukeBox/user/all/ONYX = 7 columns in a 1100px pane.
+    expect(states(7, 1100)).toEqual([
+      'collapsed',
+      'collapsed',
+      'collapsed',
+      'ancestor',
+      'ancestor',
+      'ancestor',
+      'current',
+    ]);
+    expect(resolveColumnLayout(7, 1100)[0].width).toBe(COLUMN_COLLAPSED_WIDTH);
+    expect(totalWidth(7, 1100)).toBeLessThanOrEqual(1100);
+  });
+
+  it('never keeps more than four ancestors full, however wide the pane', () => {
+    expect(states(10, 2400).filter(state => state === 'ancestor')).toHaveLength(4);
+    expect(states(10, 2400).filter(state => state === 'collapsed')).toHaveLength(5);
+  });
+
+  it('shrinks the current column toward its narrow floor before collapsing the nearest two ancestors', () => {
+    const layout = resolveColumnLayout(7, 900);
+
+    expect(layout.filter(item => item.state === 'ancestor')).toHaveLength(2);
+    expect(layout.at(-1)).toEqual({
+      state: 'current',
+      width: 364,
+    });
+    expect(totalWidth(7, 900)).toBeLessThanOrEqual(900);
+  });
+
+  it('fits a split/narrow pane by collapsing ancestors, current column at its floor', () => {
+    const layout = resolveColumnLayout(4, 560);
+
+    expect(layout.at(-1)?.width).toBeGreaterThanOrEqual(COLUMN_CURRENT_NARROW_MIN_WIDTH);
+    expect(totalWidth(4, 560)).toBeLessThanOrEqual(560);
+  });
+
+  it('still gives the current column the whole pane when the pane is below the floor', () => {
+    expect(resolveColumnLayout(1, 300)).toEqual([{
+      state: 'current',
+      width: 300,
+    }]);
+    // Deep path in a tiny pane: strips overflow left (scrollable), but the
+    // current column itself is exactly pane-width, never cut off.
+    expect(resolveColumnLayout(7, 300).at(-1)).toEqual({
+      state: 'current',
+      width: 300,
+    });
+  });
+
+  it('defaults to the nearest three ancestors full before the pane is measured', () => {
+    expect(states(7, 0)).toEqual([
+      'collapsed',
+      'collapsed',
+      'collapsed',
+      'ancestor',
+      'ancestor',
+      'ancestor',
+      'current',
+    ]);
+    expect(resolveColumnLayout(7, 0).at(-1)?.width).toBe(COLUMN_CURRENT_MIN_WIDTH);
+  });
+
+  it('keeps the current column fully visible across widths for a deep path', () => {
+    for (const containerWidth of [480, 640, 800, 1000, 1280, 1600]) {
+      const layout = resolveColumnLayout(7, containerWidth);
+      const current = layout.at(-1);
+
+      expect(current?.state).toBe('current');
+      expect(current?.width).toBeGreaterThanOrEqual(
+        Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, containerWidth),
+      );
+      // Either everything fits, or only collapsed strips overflow to the
+      // left of a current column that fits the pane on its own.
+      const overflows = totalWidth(7, containerWidth) > containerWidth;
+      const onlyStripsOverflow = !overflows
+        || layout.slice(0, -1).every(item => item.state === 'collapsed');
+
+      expect(onlyStripsOverflow).toBe(true);
+      expect(current?.width).toBeLessThanOrEqual(containerWidth);
+    }
   });
 });

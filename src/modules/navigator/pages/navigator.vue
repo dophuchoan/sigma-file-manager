@@ -20,6 +20,7 @@ import { TabBar } from '@/modules/tab-bar';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { resolveSplitOrientation } from '@/types/user-settings';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
@@ -436,6 +437,17 @@ function handleToggleSplitView() {
 }
 
 const splitViewMode = computed(() => userSettingsStore.userSettings.navigator.splitViewMode);
+
+// 'vertical' = side by side, 'horizontal' = top/bottom (divider orientation).
+// The panel group `direction` names the layout axis, so it is the inverse.
+// Pane sizing stays ratio-based (default-size 50, min 15) in both orientations;
+// tab.paneWidth is persisted by the workspaces store but never read for sizing.
+const splitOrientation = computed(() => resolveSplitOrientation(
+  userSettingsStore.userSettings.navigator.splitOrientation,
+));
+const splitPanesDirection = computed(() => (
+  splitOrientation.value === 'horizontal' ? 'vertical' : 'horizontal'
+));
 
 const isLinkedMode = computed(() => splitViewMode.value === 'linked' && isSplitView.value);
 
@@ -1395,7 +1407,8 @@ onUnmounted(() => {
                   @update:selected-entries="handleSearchSelectionChange"
                 />
                 <ResizablePanelGroup
-                  direction="horizontal"
+                  :key="`split-panes-${splitOrientation}`"
+                  :direction="splitPanesDirection"
                   class="navigator-page__panes"
                 >
                   <template v-if="workspacesStore.currentTabGroup && isSplitView">
@@ -1547,7 +1560,8 @@ onUnmounted(() => {
             @update:selected-entries="handleSearchSelectionChange"
           />
           <ResizablePanelGroup
-            direction="horizontal"
+            :key="`split-panes-${splitOrientation}`"
+            :direction="splitPanesDirection"
             class="navigator-page__panes"
           >
             <template v-if="workspacesStore.currentTabGroup && isSplitView">

@@ -381,6 +381,24 @@ export type DefaultDirectorySettings = {
 
 export type SplitViewMode = 'split' | 'linked';
 
+/**
+ * Orientation of the split-view divider: 'vertical' lays the two panes side by
+ * side (current/historical behavior), 'horizontal' stacks them top/bottom.
+ * Note this is the inverse of the resizable panel group's `direction` prop,
+ * which names the axis the panes are laid out along.
+ */
+export type SplitOrientation = 'vertical' | 'horizontal';
+
+export const DEFAULT_SPLIT_ORIENTATION: SplitOrientation = 'vertical';
+
+export function isSplitOrientation(value: unknown): value is SplitOrientation {
+  return value === 'vertical' || value === 'horizontal';
+}
+
+export function resolveSplitOrientation(value: unknown): SplitOrientation {
+  return isSplitOrientation(value) ? value : DEFAULT_SPLIT_ORIENTATION;
+}
+
 export type NavigatorFolderLayoutName = 'list' | 'grid' | 'columns';
 
 export type NavigatorGrouping = 'none' | 'kind' | 'modified';
@@ -410,6 +428,7 @@ export type UserSettingsNavigator = {
   navigationPanel: UserSettingsNavigatorNavigationPanel;
   showHiddenFiles: boolean;
   splitViewMode: SplitViewMode;
+  splitOrientation: SplitOrientation;
   folderSettings: NavigatorFolderSettingsMap;
   folderIconTheme: NavigatorIconTheme;
   fileIconTheme: NavigatorIconTheme;

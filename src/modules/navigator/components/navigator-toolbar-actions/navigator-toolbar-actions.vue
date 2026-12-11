@@ -23,8 +23,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  Columns2Icon,
   FlipHorizontalIcon,
+  FlipVertical2Icon,
   PanelLeftRightDashedIcon,
+  PanelTopBottomDashedIcon,
+  Rows2Icon,
   PanelRightIcon,
   PanelRightOpenIcon,
   CircleHelpIcon,
@@ -32,7 +36,7 @@ import {
 } from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
-import type { SplitViewMode } from '@/types/user-settings';
+import { resolveSplitOrientation, type SplitOrientation, type SplitViewMode } from '@/types/user-settings';
 
 const props = defineProps<{
   isSplitView: boolean;
@@ -70,6 +74,20 @@ async function handleSplitViewModeChange(value: string | number) {
   }
 
   await setSplitViewMode(value);
+}
+
+const splitOrientation = computed(() => resolveSplitOrientation(
+  userSettingsStore.userSettings.navigator.splitOrientation,
+));
+
+async function handleSplitOrientationChange(value: string | number) {
+  if (value !== 'vertical' && value !== 'horizontal') {
+    return;
+  }
+
+  const orientation: SplitOrientation = value;
+
+  await userSettingsStore.set('navigator.splitOrientation', orientation);
 }
 
 async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
@@ -159,6 +177,52 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                   class="navigator-settings-menu__item navigator-settings-menu__row"
                 >
                   <span class="navigator-settings-menu__row-label">
+                    <Rows2Icon
+                      v-if="splitOrientation === 'horizontal'"
+                      :size="16"
+                      class="navigator-settings-menu__row-icon"
+                    />
+                    <Columns2Icon
+                      v-else
+                      :size="16"
+                      class="navigator-settings-menu__row-icon"
+                    />
+                    {{ t('splitOrientation') }}
+                  </span>
+                  <Tabs
+                    :model-value="splitOrientation"
+                    class="navigator-settings-menu__choice-tabs"
+                    @update:model-value="handleSplitOrientationChange"
+                  >
+                    <TabsList class="sigma-ui-tabs-list--page">
+                      <Tooltip>
+                        <TooltipTrigger as-child>
+                          <TabsTrigger value="vertical">
+                            {{ t('splitOrientationVertical') }}
+                          </TabsTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          {{ t('splitOrientationVerticalTooltip') }}
+                        </TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger as-child>
+                          <TabsTrigger value="horizontal">
+                            {{ t('splitOrientationHorizontal') }}
+                          </TabsTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          {{ t('splitOrientationHorizontalTooltip') }}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TabsList>
+                  </Tabs>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  @select.prevent
+                  class="navigator-settings-menu__item navigator-settings-menu__row"
+                >
+                  <span class="navigator-settings-menu__row-label">
                     <PanelRightIcon
                       :size="16"
                       class="navigator-settings-menu__row-icon"
@@ -209,8 +273,18 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             :disabled="props.isGlobalSearchOpen"
             @click="emit('toggle-split-view')"
           >
+            <PanelTopBottomDashedIcon
+              v-if="splitViewMode === 'linked' && splitOrientation === 'horizontal'"
+              :size="16"
+              class="navigator-toolbar-actions__icon"
+            />
             <PanelLeftRightDashedIcon
-              v-if="splitViewMode === 'linked'"
+              v-else-if="splitViewMode === 'linked'"
+              :size="16"
+              class="navigator-toolbar-actions__icon"
+            />
+            <FlipVertical2Icon
+              v-else-if="splitOrientation === 'horizontal'"
               :size="16"
               class="navigator-toolbar-actions__icon"
             />

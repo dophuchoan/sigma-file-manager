@@ -1423,5 +1423,10 @@
     "skipped": "Nekaterih elementov ni mogoče prebrati"
   },
   "columns": "Columns",
-  "columnsLayout": "Columns layout"
+  "columnsLayout": "Columns layout",
+  "splitOrientation": "Orientation",
+  "splitOrientationVertical": "Side by side",
+  "splitOrientationVerticalTooltip": "Panes sit next to each other",
+  "splitOrientationHorizontal": "Top/bottom",
+  "splitOrientationHorizontalTooltip": "Panes stack above and below each other"
 }

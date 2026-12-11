@@ -40,6 +40,7 @@ import {
   USER_SETTINGS_SCHEMA_VERSION,
 } from '@/stores/schemas/user-settings';
 import { SEARCH_CONSTANTS } from '@/constants';
+import { resolveSplitOrientation } from '@/types/user-settings';
 import { DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB } from '@/modules/navigator/components/info-panel/utils/info-panel-preview-gate';
 import {
   DEFAULT_INFUSION_BLEND_MODE,
@@ -157,6 +158,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       },
       showHiddenFiles: false,
       splitViewMode: 'split',
+      splitOrientation: 'vertical',
       folderSettings: {},
       folderIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
       fileIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
@@ -400,6 +402,15 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     normalizeInfusionPagesBlendSettings();
+    normalizeSplitOrientation();
+  }
+
+  function normalizeSplitOrientation() {
+    // Old settings files have no key (the default above already applies) and
+    // a corrupted value must not reach the layout: fall back to side by side.
+    userSettings.value.navigator.splitOrientation = resolveSplitOrientation(
+      userSettings.value.navigator.splitOrientation,
+    );
   }
 
   function normalizeInfusionPagesBlendSettings() {
