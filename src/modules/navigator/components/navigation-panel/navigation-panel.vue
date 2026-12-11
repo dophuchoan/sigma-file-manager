@@ -13,7 +13,7 @@ import { useRestoredChoice } from '@/composables/use-restored-active-tab';
 import QuickAccessList from '@/modules/nav-sidebar/components/quick-access-list.vue';
 
 const QUICK_ACCESS_ITEM_SELECTOR = '.navigation-panel__quick-access :is(button, [role="button"]):not(.quick-access-panel__section-drag-handle)';
-const NAVIGATION_PANEL_VIEWS = ['tree', 'quick-access'] as const;
+const NAVIGATION_PANEL_VIEWS = ['quick-access', 'tree'] as const;
 
 defineProps<{
   activePath: string;
@@ -25,7 +25,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const activeView = useRestoredChoice('navigator-navigation-panel', NAVIGATION_PANEL_VIEWS, 'tree');
+// Quick access is the default navigation panel view; tree is opt-in via
+// the tab toggle. The choice is kept in the runtime scroll-restoration
+// store only, so every launch starts on quick access.
+const activeView = useRestoredChoice('navigator-navigation-panel', NAVIGATION_PANEL_VIEWS, 'quick-access');
 const panelRef = ref<HTMLElement | null>(null);
 const treeViewRef = ref<InstanceType<typeof TreeView> | null>(null);
 const isTreeViewActive = computed(() => activeView.value === 'tree');
@@ -88,19 +91,6 @@ defineExpose({
         @keydown="handleTabsListKeyDown"
       >
         <TabsTrigger
-          value="tree"
-          :title="t('navigator.navigationPanelTree')"
-        >
-          <FolderTreeIcon
-            :size="16"
-            aria-hidden="true"
-            class="navigation-panel__tab-icon"
-          />
-          <span class="navigation-panel__tab-label">
-            {{ t('navigator.navigationPanelTree') }}
-          </span>
-        </TabsTrigger>
-        <TabsTrigger
           value="quick-access"
           :title="t('quickAccess.title')"
         >
@@ -113,7 +103,30 @@ defineExpose({
             {{ t('quickAccess.title') }}
           </span>
         </TabsTrigger>
+        <TabsTrigger
+          value="tree"
+          :title="t('navigator.navigationPanelTree')"
+        >
+          <FolderTreeIcon
+            :size="16"
+            aria-hidden="true"
+            class="navigation-panel__tab-icon"
+          />
+          <span class="navigation-panel__tab-label">
+            {{ t('navigator.navigationPanelTree') }}
+          </span>
+        </TabsTrigger>
       </TabsList>
+
+      <TabsContent
+        value="quick-access"
+        class="navigation-panel__tab-content animate-fade-in"
+      >
+        <QuickAccessList
+          class="navigation-panel__view navigation-panel__quick-access"
+          @keydown="handleQuickAccessKeyDown"
+        />
+      </TabsContent>
 
       <TabsContent
         value="tree"
@@ -126,16 +139,6 @@ defineExpose({
           :updates-paused="updatesPaused"
           :is-view-active="isTreeViewActive"
           @navigate="handleNavigate"
-        />
-      </TabsContent>
-
-      <TabsContent
-        value="quick-access"
-        class="navigation-panel__tab-content animate-fade-in"
-      >
-        <QuickAccessList
-          class="navigation-panel__view navigation-panel__quick-access"
-          @keydown="handleQuickAccessKeyDown"
         />
       </TabsContent>
     </Tabs>

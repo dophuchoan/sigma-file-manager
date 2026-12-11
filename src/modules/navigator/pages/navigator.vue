@@ -1816,12 +1816,6 @@ onUnmounted(() => {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
-  transition: flex-grow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* No lag while the divider itself is being dragged. */
-.navigator-page__panes:has(:deep([data-resize-handle-state="drag"])) :deep([data-panel]) {
-  transition: none;
 }
 
 .navigator-page__panes-wrapper {
@@ -1856,29 +1850,6 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   border-radius: var(--radius-sm);
-  animation: navigator-pane-enter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes navigator-pane-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .navigator-page__pane {
-    animation: none;
-  }
-
-  .navigator-page__panes :deep([data-panel]) {
-    transition: none;
-  }
 }
 
 .navigator-page__compact-header {

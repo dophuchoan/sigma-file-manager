@@ -199,6 +199,8 @@ function scrollToCurrentColumn(smooth = false) {
       return;
     }
 
+    const behavior: ScrollBehavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
+
     // Keep the active folder visible inside each ancestor column. Adjust
     // only that column's vertical scroll: scrollIntoView would also scroll
     // the container horizontally and pull the destination column back
@@ -216,38 +218,42 @@ function scrollToCurrentColumn(smooth = false) {
         const entriesRect = entries.getBoundingClientRect();
 
         if (elementRect.top < entriesRect.top) {
-          entries.scrollTop += elementRect.top - entriesRect.top;
+          entries.scrollTo({
+            top: entries.scrollTop + elementRect.top - entriesRect.top,
+            behavior,
+          });
         }
         else if (elementRect.bottom > entriesRect.bottom) {
-          entries.scrollTop += elementRect.bottom - entriesRect.bottom;
+          entries.scrollTo({
+            top: entries.scrollTop + elementRect.bottom - entriesRect.bottom,
+            behavior,
+          });
         }
       });
 
     // Destination column pinned fully visible at the right edge; older
-    // columns overflow to the left. Navigation scrolls smoothly; the final
-    // snap after the column width transition keeps it exactly pinned.
-    if (smooth && !prefersReducedMotion()) {
-      container.scrollTo({
-        left: container.scrollWidth,
-        behavior: 'smooth',
-      });
-      window.setTimeout(() => {
-        container.scrollLeft = container.scrollWidth;
-      }, 240);
-    }
-    else {
-      container.scrollLeft = container.scrollWidth;
-    }
+    // columns overflow to the left. Column widths change instantly (no
+    // width transitions), so by this nextTick the layout is final and a
+    // single smooth scroll lands exactly pinned — no delayed snap, no
+    // double movement. Rapid clicks simply retarget the same scroll.
+    container.scrollTo({
+      left: container.scrollWidth,
+      behavior,
+    });
   });
 }
 
-watch(columnPaths, (paths) => {
+watch(columnPaths, (paths, previousPaths) => {
   if (!paths) {
     return;
   }
 
   void loadAncestorColumns(paths);
-  scrollToCurrentColumn(true);
+  // Smooth-scroll only when navigating deeper, where the new destination
+  // column slides in from the right. Going shallower removes columns and
+  // the browser clamps scrollLeft instantly, so snap there instead of
+  // animating a leftover distance.
+  scrollToCurrentColumn(!!previousPaths && paths.length > previousPaths.length);
 }, { immediate: true });
 
 // Entries may change on disk while staying in the same folder; drop the
@@ -324,17 +330,14 @@ function handleCollapsedColumnClick(column: MillerColumn) {
     @contextmenu.self="ctx.handleBackgroundContextMenu"
   >
     <section
-      v-for="(column, columnIndex) in columns"
+      v-for="column in columns"
       :key="column.path"
       class="file-browser-columns-view__column"
       :class="{
         'file-browser-columns-view__column--current': column.isCurrent,
         'file-browser-columns-view__column--collapsed': column.state === 'collapsed',
       }"
-      :style="{
-        ...columnStyle(column),
-        '--column-enter-delay': `${Math.min(columnIndex, 6) * 24}ms`,
-      }"
+      :style="columnStyle(column)"
       :data-column-path="column.path"
       :data-column-state="column.state"
     >
@@ -465,7 +468,6 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   box-sizing: border-box;
   flex: 1;
   align-items: stretch;
-  scroll-behavior: smooth;
 }
 
 .file-browser-columns-view__column {
@@ -474,26 +476,7 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   min-width: 0;
   box-sizing: border-box;
   flex-direction: column;
-  animation: file-browser-column-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--column-enter-delay, 0ms);
   border-inline-end: 1px solid hsl(var(--border) / 60%);
-  transition:
-    flex-basis 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    min-width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.2s ease;
-}
-
-@keyframes file-browser-column-enter {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
 }
 
 .file-browser-columns-view__column--current {
@@ -685,13 +668,7 @@ function handleCollapsedColumnClick(column: MillerColumn) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .file-browser-columns-view {
-    scroll-behavior: auto;
-  }
-
-  .file-browser-columns-view__column,
   .file-browser-columns-view__entry {
-    animation: none;
     transition: none;
   }
 }
