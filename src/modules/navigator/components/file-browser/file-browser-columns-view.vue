@@ -249,11 +249,11 @@ watch(columnPaths, (paths, previousPaths) => {
   }
 
   void loadAncestorColumns(paths);
-  // Smooth-scroll only when navigating deeper, where the new destination
-  // column slides in from the right. Going shallower removes columns and
-  // the browser clamps scrollLeft instantly, so snap there instead of
-  // animating a leftover distance.
-  scrollToCurrentColumn(!!previousPaths && paths.length > previousPaths.length);
+  // Smooth-scroll on any depth change: deeper, the new destination column
+  // slides in from the right; shallower (ancestor header / empty-area
+  // click), the expanded ancestor settles pinned right in one motion.
+  // Same-depth navigation (sibling folder) snaps, resize snaps.
+  scrollToCurrentColumn(!!previousPaths && paths.length !== previousPaths.length);
 }, { immediate: true });
 
 // Entries may change on disk while staying in the same folder; drop the
@@ -318,6 +318,26 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   // destination column and the chain re-expands around it.
   void ctx.navigateToPath(column.path);
 }
+
+function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
+  // Clicking an ancestor level itself — its header ("TMP", "D:") or the
+  // empty area below its entries, not a folder entry — expands that level
+  // into the wide destination column and closes the deeper columns, same
+  // as a breadcrumb click. The current column keeps its existing
+  // empty-area behavior (deselect etc.), so this is ancestors only.
+  // Ignore clicks on the column's own scrollbar track/thumb area.
+  if (event && event.target === event.currentTarget) {
+    const target = event.currentTarget as HTMLElement;
+
+    if (event.offsetX >= target.clientWidth || event.offsetY >= target.clientHeight) {
+      return;
+    }
+  }
+
+  if (!column.isCurrent) {
+    void ctx.navigateToPath(column.path);
+  }
+}
 </script>
 
 <template>
@@ -335,11 +355,14 @@ function handleCollapsedColumnClick(column: MillerColumn) {
       class="file-browser-columns-view__column"
       :class="{
         'file-browser-columns-view__column--current': column.isCurrent,
+        'file-browser-columns-view__column--ancestor': !column.isCurrent
+          && column.state !== 'collapsed',
         'file-browser-columns-view__column--collapsed': column.state === 'collapsed',
       }"
       :style="columnStyle(column)"
       :data-column-path="column.path"
       :data-column-state="column.state"
+      @click.self="handleAncestorColumnClick(column, $event)"
     >
       <button
         v-if="column.state === 'collapsed'"
@@ -357,28 +380,42 @@ function handleCollapsedColumnClick(column: MillerColumn) {
         />
       </button>
       <template v-else>
+        <button
+          v-if="!column.isCurrent"
+          type="button"
+          class="file-browser-columns-view__column-header file-browser-columns-view__column-header--ancestor"
+          :title="column.path"
+          @click="handleAncestorColumnClick(column)"
+        >
+          <span class="file-browser-columns-view__column-header-name">
+            {{ getPathDisplayName(column.path) }}
+          </span>
+        </button>
         <header
-          class="file-browser-columns-view__column-header"
-          :class="{ 'file-browser-columns-view__column-header--current': column.isCurrent }"
+          v-else
+          class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
           :title="column.path"
         >
           <span class="file-browser-columns-view__column-header-name">
             {{ getPathDisplayName(column.path) }}
           </span>
           <span
-            v-if="column.isCurrent && showEntrySize"
+            v-if="showEntrySize"
             class="file-browser-columns-view__entry-size"
           >
             {{ t('fileBrowser.size') }}
           </span>
           <span
-            v-if="column.isCurrent && showEntryModified"
+            v-if="showEntryModified"
             class="file-browser-columns-view__entry-modified"
           >
             {{ t('fileBrowser.modified') }}
           </span>
         </header>
-        <div class="file-browser-columns-view__column-entries">
+        <div
+          class="file-browser-columns-view__column-entries"
+          @click.self="handleAncestorColumnClick(column, $event)"
+        >
           <template
             v-for="section in columnSections(column)"
             :key="section.id"
@@ -548,6 +585,34 @@ function handleCollapsedColumnClick(column: MillerColumn) {
 .file-browser-columns-view__column-header--current {
   border-bottom: 1px solid hsl(var(--border) / 60%);
   padding-inline: 12px;
+}
+
+button.file-browser-columns-view__column-header--ancestor {
+  width: 100%;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+button.file-browser-columns-view__column-header--ancestor:hover {
+  background-color: hsl(var(--primary) / 10%);
+  color: hsl(var(--foreground));
+}
+
+button.file-browser-columns-view__column-header--ancestor:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 50%);
+  outline-offset: -2px;
+}
+
+.file-browser-columns-view__column--ancestor
+  .file-browser-columns-view__column-entries {
+  cursor: pointer;
+}
+
+.file-browser-columns-view__column--ancestor:hover {
+  background-color: hsl(var(--foreground) / 2%);
 }
 
 .file-browser-columns-view__column-header-name {

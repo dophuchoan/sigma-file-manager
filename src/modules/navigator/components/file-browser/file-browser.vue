@@ -258,6 +258,10 @@ defineExpose({
   <div
     ref="fileBrowserRef"
     class="file-browser"
+    :class="{
+      'file-browser--split-active-pane': props.isSplitView && (props.isActivePane ?? true),
+      'file-browser--split-inactive-pane': props.isSplitView && !(props.isActivePane ?? true),
+    }"
   >
     <FileBrowserToolbar
       v-if="!hideToolbar"
@@ -395,6 +399,36 @@ defineExpose({
   overflow: hidden;
   height: 100%;
   flex-direction: column;
+}
+
+.file-browser--split-active-pane::after,
+.file-browser--split-inactive-pane::after {
+  position: absolute;
+  z-index: 70;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.file-browser--split-active-pane::after {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--primary) / 65%),
+    inset 0 2px 0 0 hsl(var(--primary) / 90%),
+    inset 0 0 18px hsl(var(--primary) / 20%),
+    inset 0 0 42px hsl(var(--primary) / 10%);
+}
+
+.file-browser--split-inactive-pane::after {
+  background-color: hsl(var(--foreground) / 4%);
+  box-shadow: inset 0 0 0 1px hsl(var(--border) / 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-browser--split-active-pane::after,
+  .file-browser--split-inactive-pane::after {
+    transition: none;
+  }
 }
 
 .file-browser__footer {
