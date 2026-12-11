@@ -14,6 +14,8 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { resolveDirectoryContents } from '@/utils/virtual-locations';
 import { getPathDisplayName } from '@/utils/normalize-path';
+import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
+import QuickAccessDriveRows from '@/modules/nav-sidebar/components/quick-access-drive-rows.vue';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserListView from './file-browser-list-view.vue';
@@ -33,6 +35,7 @@ import {
 
 interface MillerColumn {
   path: string;
+  isDrives?: boolean;
   entries: DirEntry[];
   isCurrent: boolean;
   nextColumnPath: string | null;
@@ -65,16 +68,24 @@ const columns = computed<MillerColumn[]>(() => {
     return [];
   }
 
-  // OneCommander layout: the destination column flex-grows pinned to the
-  // pane's right edge, nearest ancestors stay compact-full, older ones
-  // collapse to slim strips and overflow to the left (see util).
-  const layout = resolveColumnLayout(paths.length, containerWidth.value);
+  // At a drive root (D:/) prepend a This PC / Locations column listing
+  // all drives with capacity bars, OneCommander style: the drives column
+  // fills the remaining width and the destination stays fixed at right
+  // instead of one column stretching across the whole pane.
+  const isDriveRoot = paths.length === 1 && /^[A-Za-z]:\/$/.test(paths[0]);
+  const displayPaths = isDriveRoot ? [LOCATIONS_VIRTUAL_PATH, ...paths] : paths;
 
-  return paths.map((path, index) => {
-    const isCurrent = index === paths.length - 1;
+  // OneCommander layout: the destination column has a fixed width pinned
+  // to the pane's right edge at any depth, full ancestors share the
+  // remaining width equally, older ones collapse to slim strips (see util).
+  const layout = resolveColumnLayout(displayPaths.length, containerWidth.value);
+
+  return displayPaths.map((path, index) => {
+    const isCurrent = index === displayPaths.length - 1;
 
     return {
       path,
+      isDrives: path === LOCATIONS_VIRTUAL_PATH,
       // The current folder column reuses the navigator entry pipeline
       // (configured sorting, filter query, hidden files). Ancestor columns
       // are folders-first by name, OneCommander style.
@@ -82,33 +93,16 @@ const columns = computed<MillerColumn[]>(() => {
         ? ctx.entries.value
         : sortColumnEntries(ancestorEntriesCache.value.get(path) ?? [], showHiddenFiles.value),
       isCurrent,
-      nextColumnPath: paths[index + 1] ?? null,
+      nextColumnPath: displayPaths[index + 1] ?? null,
       state: layout[index].state,
       width: layout[index].width,
     };
   });
 });
 
-// The current column flex-grows past its minimum, so its rendered width is
-// whatever the ancestors leave of the pane. Detail columns drop out as it
-// narrows (split view / info panel open) instead of squeezing the name.
-const currentColumnWidth = computed(() => {
-  const current = columns.value.at(-1);
-
-  if (!current) {
-    return 0;
-  }
-
-  if (containerWidth.value <= 0) {
-    return current.width;
-  }
-
-  const ancestorWidth = columns.value
-    .slice(0, -1)
-    .reduce((sum, column) => sum + column.width, 0);
-
-  return Math.max(current.width, containerWidth.value - ancestorWidth);
-});
+// The current column width is fixed by the layout util, so detail columns
+// drop out based on that width alone (narrow pane) instead of depth.
+const currentColumnWidth = computed(() => columns.value.at(-1)?.width ?? 0);
 // Group-by is kept in Columns: the destination column renders the same
 // sections (kind / modified / none, per the folder grouping setting) as
 // list view. Ancestor columns stay flat compact navigation.
@@ -137,15 +131,13 @@ const showEntrySize = computed(() => currentColumnWidth.value >= 340);
 const showEntryModified = computed(() => currentColumnWidth.value >= 430);
 
 function columnStyle(column: MillerColumn) {
-  return column.isCurrent
-    ? {
-        flex: '1 0 auto',
-        minWidth: `${column.width}px`,
-      }
-    : {
-        flex: `0 0 ${column.width}px`,
-        width: `${column.width}px`,
-      };
+  return {
+    flex: `0 0 ${column.width}px`,
+    width: `${column.width}px`,
+    // Pin the fixed destination column to the right edge even when the
+    // ancestors do not fill the pane (root, all ancestors collapsed).
+    ...(column.isCurrent ? { marginInlineStart: 'auto' } : {}),
+  };
 }
 
 function getEntrySizeDisplay(entry: DirEntry): string {
@@ -160,7 +152,7 @@ function getEntrySizeDisplay(entry: DirEntry): string {
 
 async function loadAncestorColumns(paths: string[]) {
   const generation = ++loadGeneration;
-  const missingPaths = paths.slice(0, -1).filter(path => !ancestorEntriesCache.value.has(path));
+  const missingPaths = paths.slice(0, -1).filter(path => path !== LOCATIONS_VIRTUAL_PATH && !ancestorEntriesCache.value.has(path));
 
   await Promise.all(missingPaths.map(async (path) => {
     try {
@@ -388,7 +380,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
           @click="handleAncestorColumnClick(column)"
         >
           <span class="file-browser-columns-view__column-header-name">
-            {{ getPathDisplayName(column.path) }}
+            {{ column.isDrives ? t('locations') : getPathDisplayName(column.path) }}
           </span>
         </button>
         <header
@@ -416,6 +408,11 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
           class="file-browser-columns-view__column-entries"
           @click.self="handleAncestorColumnClick(column, $event)"
         >
+          <QuickAccessDriveRows
+            v-if="column.isDrives"
+            :active-path="ctx.currentPath.value"
+            @open="ctx.navigateToPath($event)"
+          />
           <template
             v-for="section in columnSections(column)"
             :key="section.id"

@@ -173,6 +173,53 @@ describe('shortcuts store', () => {
     expect(printEvent.defaultPrevented).toBe(true);
   });
 
+  it('prevents Space default synchronously for quick view so the list does not scroll', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const quickViewHandler = vi.fn(async () => {});
+
+    shortcutsStore.registerHandler('quickView', quickViewHandler, {
+      checkItemSelected: () => true,
+    });
+
+    const event = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    // Not awaited: default must already be prevented during dispatch,
+    // before the async handler settles, or the browser page-scrolls.
+    const handled = shortcutsStore.handleKeydown(event);
+    expect(event.defaultPrevented).toBe(true);
+    await expect(handled).resolves.toBe(true);
+    expect(quickViewHandler).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not steal Space from an input field for quick view', async () => {
+    const shortcutsStore = useShortcutsStore();
+    const quickViewHandler = vi.fn(async () => {});
+
+    shortcutsStore.registerHandler('quickView', quickViewHandler, {
+      checkItemSelected: () => true,
+    });
+
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+
+    const event = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+    expect(quickViewHandler).not.toHaveBeenCalled();
+  });
+
   it('matches mouse shortcuts for page history navigation when assigned', async () => {
     const shortcutsStore = useShortcutsStore();
     const navigatePageBackHandler = vi.fn();

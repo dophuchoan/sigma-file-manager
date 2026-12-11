@@ -17,6 +17,7 @@ import { useRouter } from 'vue-router';
 import { StarIcon, TagIcon } from '@lucide/vue';
 import QuickAccessEntry from './quick-access-entry.vue';
 import QuickAccessSection from './quick-access-section.vue';
+import QuickAccessDrives from './quick-access-drives.vue';
 import { SortableList } from '@/components/sortable-list';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -125,6 +126,14 @@ function openFavoriteItem(item: FavoriteItem) {
   openItem(item.path, isFavoriteFile(item));
 }
 
+const activeDrivePath = computed(() => (
+  opener ? opener.currentPath() : workspacesStore.currentTab?.path
+));
+
+function openDrive(path: string) {
+  openItem(path, false);
+}
+
 function openTaggedItem(item: TaggedItem) {
   openItem(item.path, item.isFile);
 }
@@ -225,6 +234,12 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                 </template>
               </SortableList>
             </QuickAccessSection>
+
+            <QuickAccessDrives
+              v-else-if="sectionId === 'drives'"
+              :active-path="activeDrivePath"
+              @open="openDrive"
+            />
 
             <QuickAccessSection
               v-else-if="sectionId === 'tagged'"

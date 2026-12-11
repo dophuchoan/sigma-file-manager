@@ -20,9 +20,11 @@ withDefaults(defineProps<{
   isFilterOpen: boolean;
   focusFilterInput: boolean;
   folderPath?: string;
+  layout?: 'list' | 'grid' | 'columns';
   isSplitView?: boolean;
 }>(), {
   folderPath: '',
+  layout: undefined,
   isSplitView: false,
 });
 
@@ -93,7 +95,10 @@ function handleAddressBarNavigate(path: string) {
           @update:is-filter-open="emit('update:isFilterOpen', $event)"
           @filter-input-focused="emit('filterInputFocused')"
         />
-        <FileBrowserPaneOptionsMenu :path="folderPath" />
+        <FileBrowserPaneOptionsMenu
+          :path="folderPath"
+          :layout="layout"
+        />
       </div>
     </div>
   </div>

@@ -52,6 +52,10 @@ type LayoutType = 'list' | 'grid' | 'columns';
 
 const props = defineProps<{
   path: string;
+  // Layout actually rendered by this pane. In true dual it can differ
+  // from the folder/global layout (preset default), and the menu's
+  // selected state must match what is on screen.
+  layout?: LayoutType;
 }>();
 
 const { t } = useI18n();
@@ -61,7 +65,7 @@ const {
   hasFolderSettings,
 } = useNavigatorFolderSettings(() => props.path);
 const canEditFolder = computed(() => Boolean(canonicalizePath(props.path)));
-const currentLayout = computed(() => applied.value.layout);
+const currentLayout = computed(() => props.layout ?? applied.value.layout);
 const showHiddenFiles = computed(() => applied.value.showHiddenFiles);
 const grouping = computed(() => applied.value.grouping);
 const groupingOptions = computed(() => NAVIGATOR_GROUPING_OPTIONS.map(option => ({

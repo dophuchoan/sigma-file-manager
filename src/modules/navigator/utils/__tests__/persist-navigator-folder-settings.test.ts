@@ -163,7 +163,7 @@ describe('persist navigator folder settings', () => {
     });
   });
 
-  it('drops the folder override when layout, sort, grouping, and hidden files match the defaults again', async () => {
+  it('keeps an explicitly chosen layout even when everything matches the defaults again', async () => {
     userSettings.navigator = createNavigator({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings({
@@ -189,7 +189,13 @@ describe('persist navigator folder settings', () => {
     });
 
     expect(setManyMock).not.toHaveBeenCalled();
-    expect(setMock).toHaveBeenCalledWith('navigator.folderSettings', {});
+    // The layout choice stays explicit so the true-dual pane default
+    // (top Columns / bottom List) cannot override it later.
+    expect(setMock).toHaveBeenCalledWith('navigator.folderSettings', {
+      [normalizePathForComparison('C:/Users/aleks/Documents')]: {
+        layout: 'list',
+      },
+    });
   });
 
   it('prunes folder fields that match the defaults and keeps the ones that still differ', async () => {
@@ -214,6 +220,7 @@ describe('persist navigator folder settings', () => {
 
     expect(setMock).toHaveBeenCalledWith('navigator.folderSettings', {
       [normalizePathForComparison('C:/Users/aleks/Documents')]: {
+        layout: 'list',
         showHiddenFiles: true,
       },
     });

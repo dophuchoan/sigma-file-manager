@@ -10,16 +10,26 @@ import {
 
 describe('normalizeQuickAccessSectionOrder', () => {
   it('keeps a valid reversed order', () => {
-    expect(normalizeQuickAccessSectionOrder(['tagged', 'favorites'])).toEqual([
+    expect(normalizeQuickAccessSectionOrder(['tagged', 'drives', 'favorites'])).toEqual([
       'tagged',
+      'drives',
       'favorites',
     ]);
   });
 
   it('fills missing sections and drops unknown values', () => {
     expect(normalizeQuickAccessSectionOrder(['tagged', 'other', 'tagged'])).toEqual([
+      'drives',
       'tagged',
       'favorites',
+    ]);
+  });
+
+  it('inserts drives before tagged for orders saved before it existed', () => {
+    expect(normalizeQuickAccessSectionOrder(['favorites', 'tagged'])).toEqual([
+      'favorites',
+      'drives',
+      'tagged',
     ]);
   });
 

@@ -210,15 +210,18 @@ export function createNavigatorFolderSettingsOverrideSnapshot(
   path: string,
   patch: NavigatorFolderSettingsPatch,
 ): Record<string, unknown> | null {
-  const effective = mergeFolderSettingsWithGlobal(
-    createNavigatorFolderSettingsWriteSnapshot(navigator, path, patch),
-    navigator,
-  );
+  const writeSnapshot = createNavigatorFolderSettingsWriteSnapshot(navigator, path, patch);
+  const effective = mergeFolderSettingsWithGlobal(writeSnapshot, navigator);
   const defaults = createNavigatorFolderSettingsSnapshot(navigator);
   const overrides: Record<string, unknown> = {};
 
   for (const key of NAVIGATOR_FOLDER_SETTING_KEYS) {
-    if (effective[key] !== defaults[key]) {
+    // An explicitly chosen layout is always stored, even when it equals
+    // the global default: in true dual the pane default (top Columns /
+    // bottom List) must not override a layout the user picked for this
+    // folder, which only works if the choice stays explicit.
+    if (effective[key] !== defaults[key]
+      || (key === 'layout' && isNavigatorFolderLayoutName(writeSnapshot.layout))) {
       overrides[key] = effective[key];
     }
   }
@@ -314,6 +317,33 @@ export function resolveNavigatorFolderSettings(
   }
 
   return merged;
+}
+
+/**
+ * Layout rendered by one pane. True dual panes are independent: an
+ * explicit layout chosen for the folder (or inherited from an ancestor)
+ * always wins in either pane, so the bottom pane honors Columns and the
+ * top pane honors List/Grid. Only when the folder has no explicit layout
+ * does the dual preset default apply (top Columns, bottom List); outside
+ * dual the global layout applies as before.
+ */
+export function resolveNavigatorPaneLayout(
+  navigator: UserSettingsNavigator,
+  path: string,
+  paneIndex: number,
+  dualLayout: boolean,
+): NavigatorFolderLayoutName {
+  const explicitLayout = lookupInheritedNavigatorFolderLayout(navigator, path);
+
+  if (explicitLayout) {
+    return explicitLayout;
+  }
+
+  if (dualLayout) {
+    return paneIndex === 0 ? 'columns' : 'list';
+  }
+
+  return resolveNavigatorFolderSettings(navigator, path).layout;
 }
 
 export function createNavigatorFolderSettingsWriteSnapshot(

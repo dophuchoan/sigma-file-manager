@@ -5,9 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
-  COLUMN_ANCESTOR_WIDTH,
   COLUMN_COLLAPSED_WIDTH,
-  COLUMN_CURRENT_MIN_WIDTH,
+  COLUMN_CURRENT_WIDTH,
   COLUMN_CURRENT_NARROW_MIN_WIDTH,
   getColumnAncestorPaths,
   isActiveColumnEntry,
@@ -146,14 +145,27 @@ describe('resolveColumnLayout', () => {
     expect(resolveColumnLayout(1, 1200)).toEqual([
       {
         state: 'current',
-        width: COLUMN_CURRENT_MIN_WIDTH,
+        width: COLUMN_CURRENT_WIDTH,
       },
     ]);
   });
 
   it('keeps shallow paths fully expanded in a wide pane', () => {
     expect(states(3, 1200)).toEqual(['ancestor', 'ancestor', 'current']);
-    expect(resolveColumnLayout(3, 1200)[0].width).toBe(COLUMN_ANCESTOR_WIDTH);
+    // Ancestors share the width the fixed destination column leaves.
+    expect(resolveColumnLayout(3, 1200).map(item => item.width)).toEqual([340, 340, 520]);
+  });
+
+  it('keeps the destination column fixed at any depth on a 1400px pane', () => {
+    expect(resolveColumnLayout(2, 1400).map(item => item.width)).toEqual([880, 520]);
+    expect(resolveColumnLayout(4, 1400).map(item => item.width)).toEqual([293, 293, 294, 520]);
+    expect(resolveColumnLayout(7, 1400).map(item => item.width))
+      .toEqual([52, 52, 194, 194, 194, 194, 520]);
+
+    for (const depth of [2, 3, 4, 5, 6, 7, 10]) {
+      expect(resolveColumnLayout(depth, 1400).at(-1)?.width).toBe(COLUMN_CURRENT_WIDTH);
+      expect(totalWidth(depth, 1400)).toBe(1400);
+    }
   });
 
   it('collapses older ancestors of a deep path, nearest ones stay full', () => {
@@ -182,7 +194,7 @@ describe('resolveColumnLayout', () => {
     expect(layout.filter(item => item.state === 'ancestor')).toHaveLength(2);
     expect(layout.at(-1)).toEqual({
       state: 'current',
-      width: 364,
+      width: 412,
     });
     expect(totalWidth(7, 900)).toBeLessThanOrEqual(900);
   });
@@ -217,7 +229,7 @@ describe('resolveColumnLayout', () => {
       'ancestor',
       'current',
     ]);
-    expect(resolveColumnLayout(7, 0).at(-1)?.width).toBe(COLUMN_CURRENT_MIN_WIDTH);
+    expect(resolveColumnLayout(7, 0).at(-1)?.width).toBe(COLUMN_CURRENT_WIDTH);
   });
 
   it('keeps the current column fully visible across widths for a deep path', () => {

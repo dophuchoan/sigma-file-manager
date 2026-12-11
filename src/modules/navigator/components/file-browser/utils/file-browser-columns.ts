@@ -80,21 +80,30 @@ export function isActiveColumnEntry(entryPath: string, nextColumnPath: string): 
   return canonicalizePath(entryPath) === canonicalizePath(nextColumnPath);
 }
 
-/** Width of a full (nearest) ancestor column. Compact, OneCommander style. */
+/** Default width of a full ancestor column before the pane is measured. */
 export const COLUMN_ANCESTOR_WIDTH = 164;
+
+/** Minimum width of a full ancestor column; older ones collapse below this. */
+export const COLUMN_ANCESTOR_MIN_WIDTH = 140;
 
 /** Width of a collapsed older-ancestor strip (vertical label, click to go). */
 export const COLUMN_COLLAPSED_WIDTH = 52;
 
-/** Preferred minimum width of the current (destination) column. */
-export const COLUMN_CURRENT_MIN_WIDTH = 420;
+/**
+ * Fixed width of the current (destination) column. It does not flex with
+ * depth: a shallow path and a deep path show the destination at the same
+ * size pinned to the right edge, and the ancestor columns share whatever
+ * width remains. This keeps the eye's focus area stable while navigating.
+ */
+export const COLUMN_CURRENT_WIDTH = 520;
 
 /**
  * Floor for the current column in a narrow pane (split view, info panel
- * open). The current column shrinks toward this before the nearest
- * ancestors are collapsed, so it always fits fully at the right edge.
+ * open). The current column shrinks from {@link COLUMN_CURRENT_WIDTH}
+ * toward this before the nearest ancestors are collapsed, so it always
+ * fits fully at the right edge.
  */
-export const COLUMN_CURRENT_NARROW_MIN_WIDTH = 320;
+export const COLUMN_CURRENT_NARROW_MIN_WIDTH = 380;
 
 /** At most this many nearest ancestors stay full; older ones collapse. */
 export const COLUMN_MAX_FULL_ANCESTORS = 4;
@@ -106,10 +115,7 @@ export type ColumnLayoutState = 'collapsed' | 'ancestor' | 'current';
 
 export interface ColumnLayoutItem {
   state: ColumnLayoutState;
-  /**
-   * Fixed width for ancestor/collapsed columns. For the current column this
-   * is its minimum width; the view lets it flex-grow to fill the pane.
-   */
+  /** Fixed rendered width of this column. */
   width: number;
 }
 
@@ -117,18 +123,23 @@ export interface ColumnLayoutItem {
  * Decides, per Miller column, whether it is collapsed to a slim strip, a
  * full ancestor, or the current destination column, and at what width.
  *
- * Priorities, in order:
- * 1. The current column is at least {@link COLUMN_CURRENT_MIN_WIDTH} wide
- *    (it flex-grows beyond that to the pane's right edge).
- * 2. The nearest {@link COLUMN_MIN_FULL_ANCESTORS} ancestors stay full,
- *    shrinking the current column toward
- *    {@link COLUMN_CURRENT_NARROW_MIN_WIDTH} before collapsing them.
- * 3. Older ancestors beyond the nearest {@link COLUMN_MAX_FULL_ANCESTORS}
- *    collapse to strips, so a deep path never pushes the destination
- *    column off the right edge; strips overflow to the left instead.
+ * Width rule (OneCommander style):
+ * 1. The current column is fixed at {@link COLUMN_CURRENT_WIDTH} whenever
+ *    the pane allows, independent of depth.
+ * 2. Full ancestor columns share the remaining width equally (nearest
+ *    {@link COLUMN_MAX_FULL_ANCESTORS} at most, each at least
+ *    {@link COLUMN_ANCESTOR_MIN_WIDTH}); older ancestors collapse to
+ *    {@link COLUMN_COLLAPSED_WIDTH} strips.
+ * 3. In a narrow pane the current column shrinks toward
+ *    {@link COLUMN_CURRENT_NARROW_MIN_WIDTH} before the nearest
+ *    {@link COLUMN_MIN_FULL_ANCESTORS} ancestors collapse.
+ *
+ * Examples on a 1400px pane: depth 2 -> [880, 520], depth 4 ->
+ * [293, 293, 294, 520], depth 7 -> [52, 52, 194, 194, 194, 194, 520].
  *
  * `containerWidth` <= 0 means "not measured yet": assume the nearest three
- * ancestors full and let the first ResizeObserver pass correct it.
+ * ancestors full at the default width and let the first ResizeObserver
+ * pass correct it.
  */
 export function resolveColumnLayout(columnCount: number, containerWidth: number): ColumnLayoutItem[] {
   if (columnCount <= 0) {
@@ -139,24 +150,30 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
   const measured = Number.isFinite(containerWidth) && containerWidth > 0;
 
   let fullAncestors: number;
-  let currentMinWidth: number;
+  let currentWidth: number;
+  let ancestorWidths: number[] = [];
 
   if (!measured) {
     fullAncestors = Math.min(3, ancestorCount);
-    currentMinWidth = COLUMN_CURRENT_MIN_WIDTH;
+    currentWidth = COLUMN_CURRENT_WIDTH;
+    ancestorWidths = Array.from({ length: fullAncestors }, () => COLUMN_ANCESTOR_WIDTH);
+  }
+  else if (ancestorCount === 0) {
+    fullAncestors = 0;
+    currentWidth = Math.min(COLUMN_CURRENT_WIDTH, containerWidth);
   }
   else {
-    function ancestorWidth(full: number): number {
-      return (ancestorCount - full) * COLUMN_COLLAPSED_WIDTH + full * COLUMN_ANCESTOR_WIDTH;
+    const maxFull = Math.min(COLUMN_MAX_FULL_ANCESTORS, ancestorCount);
+    const minFull = Math.min(COLUMN_MIN_FULL_ANCESTORS, ancestorCount);
+
+    function ancestorMinWidth(full: number): number {
+      return (ancestorCount - full) * COLUMN_COLLAPSED_WIDTH
+        + full * COLUMN_ANCESTOR_MIN_WIDTH;
     }
 
-    function fits(full: number, currentMin: number): boolean {
-      return ancestorWidth(full) + currentMin <= containerWidth;
-    }
-
-    function largestFitting(currentMin: number): number | null {
-      for (let full = Math.min(COLUMN_MAX_FULL_ANCESTORS, ancestorCount); full >= 0; full--) {
-        if (fits(full, currentMin)) {
+    function largestFitting(current: number): number | null {
+      for (let full = maxFull; full >= 0; full--) {
+        if (ancestorMinWidth(full) + current <= containerWidth) {
           return full;
         }
       }
@@ -164,48 +181,68 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
       return null;
     }
 
-    const preferred = largestFitting(COLUMN_CURRENT_MIN_WIDTH);
-    const minFull = Math.min(COLUMN_MIN_FULL_ANCESTORS, ancestorCount);
+    const preferred = largestFitting(COLUMN_CURRENT_WIDTH);
 
     if (preferred !== null && preferred >= minFull) {
       fullAncestors = preferred;
+      currentWidth = COLUMN_CURRENT_WIDTH;
     }
     else {
-      // Preserve the nearest ancestors by letting the current column shrink
+      // Preserve the nearest ancestors by shrinking the current column
       // toward its narrow floor; never trade its width for more than the
       // minimum full ancestors, though.
       const narrow = largestFitting(COLUMN_CURRENT_NARROW_MIN_WIDTH);
       fullAncestors = narrow === null
         ? 0
         : Math.max(preferred ?? 0, Math.min(narrow, minFull));
+      currentWidth = Math.min(
+        COLUMN_CURRENT_WIDTH,
+        Math.max(
+          Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, containerWidth),
+          containerWidth - ancestorMinWidth(fullAncestors),
+        ),
+      );
     }
 
-    const remaining = containerWidth - ancestorWidth(fullAncestors);
-    currentMinWidth = containerWidth < COLUMN_CURRENT_NARROW_MIN_WIDTH
-      ? containerWidth
-      : Math.min(
-          COLUMN_CURRENT_MIN_WIDTH,
-          Math.max(COLUMN_CURRENT_NARROW_MIN_WIDTH, remaining),
-        );
+    // Full ancestors share the remaining width equally; the few leftover
+    // pixels from integer division go to the nearest ancestors.
+    if (fullAncestors > 0) {
+      const remaining = containerWidth - currentWidth
+        - (ancestorCount - fullAncestors) * COLUMN_COLLAPSED_WIDTH;
+      const baseWidth = Math.max(
+        COLUMN_ANCESTOR_MIN_WIDTH,
+        Math.floor(remaining / fullAncestors),
+      );
+      const leftover = remaining - baseWidth * fullAncestors;
+      ancestorWidths = Array.from({ length: fullAncestors }, (_, index) => (
+        baseWidth + (index >= fullAncestors - leftover ? 1 : 0)
+      ));
+    }
   }
+
+  let fullIndex = 0;
 
   return Array.from({ length: columnCount }, (_, index) => {
     if (index === columnCount - 1) {
       return {
         state: 'current' as const,
-        width: currentMinWidth,
+        width: currentWidth,
       };
     }
 
     // Full ancestors are the ones nearest the current column (rightmost).
-    return index >= ancestorCount - fullAncestors
-      ? {
-          state: 'ancestor' as const,
-          width: COLUMN_ANCESTOR_WIDTH,
-        }
-      : {
-          state: 'collapsed' as const,
-          width: COLUMN_COLLAPSED_WIDTH,
-        };
+    if (index >= ancestorCount - fullAncestors) {
+      const width = ancestorWidths[fullIndex] ?? COLUMN_ANCESTOR_WIDTH;
+      fullIndex++;
+      return {
+        state: 'ancestor' as const,
+        width,
+      };
+    }
+
+    return {
+      state: 'collapsed' as const,
+      width: COLUMN_COLLAPSED_WIDTH,
+    };
   });
 }

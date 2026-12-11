@@ -68,7 +68,7 @@ import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/compone
 import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { resolveNavigatorPaneLayout } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
@@ -445,23 +445,16 @@ function getLayoutForPath(
   path: string | undefined,
   paneIndex = 0,
 ): 'list' | 'grid' | 'columns' {
-  const layout = resolveNavigatorFolderSettings(
+  // True dual panes are independent: an explicit folder layout wins in
+  // either pane (bottom honors Columns, top honors List/Grid). The dual
+  // preset default (top Columns, bottom List) only fills in folders
+  // without an explicit layout choice.
+  return resolveNavigatorPaneLayout(
     userSettingsStore.userSettings.navigator,
     path ?? '',
-  ).layout;
-
-  if (!dualLayout.value) {
-    return layout;
-  }
-
-  // Columns Dual preset: the top pane is the Miller columns navigator, the
-  // bottom pane is the detail list (grid stays available there). Both panes
-  // share the one tab bar; turning the preset off restores folder layouts.
-  if (paneIndex === 0) {
-    return 'columns';
-  }
-
-  return layout === 'columns' ? 'list' : layout;
+    paneIndex,
+    dualLayout.value,
+  );
 }
 
 // True dual is always on while enabled: the bottom pane gets its own tab
@@ -1459,8 +1452,14 @@ onUnmounted(() => {
     @toggle-split-view="handleToggleSplitView"
     @toggle-info-panel="handleToggleInfoPanel"
   />
-  <div class="navigator-page">
-    <TabBar v-if="!isSmallScreen" />
+  <div
+    class="navigator-page"
+    :class="{ 'navigator-page--true-dual': isTrueDual && !isSmallScreen }"
+  >
+    <!-- True dual renders the top tab bar inline over the top pane (same
+         left edge/width as the bottom tab bar) instead of teleporting it
+         into the window toolbar across the Quick access column. -->
+    <TabBar v-if="!isSmallScreen && !isTrueDual" />
     <div class="navigator-page__main">
       <div
         v-if="isSmallScreen"
@@ -1527,13 +1526,13 @@ onUnmounted(() => {
                       >
                         <div class="navigator-page__pane-stack">
                           <div
-                            v-if="isTrueDual && index === 1"
-                            class="navigator-page__bottom-tab-bar"
+                            v-if="isTrueDual && (index === 1 || !isSmallScreen)"
+                            class="navigator-page__pane-tab-bar"
                           >
                             <TabBar
                               teleport-target=""
                               :compact="true"
-                              :pane-index="1"
+                              :pane-index="index === 1 ? 1 : 0"
                             />
                           </div>
                           <FileBrowser
@@ -1692,13 +1691,13 @@ onUnmounted(() => {
                 >
                   <div class="navigator-page__pane-stack">
                     <div
-                      v-if="isTrueDual && index === 1"
-                      class="navigator-page__bottom-tab-bar"
+                      v-if="isTrueDual && (index === 1 || !isSmallScreen)"
+                      class="navigator-page__pane-tab-bar"
                     >
                       <TabBar
                         teleport-target=""
                         :compact="true"
-                        :pane-index="1"
+                        :pane-index="index === 1 ? 1 : 0"
                       />
                     </div>
                     <FileBrowser
@@ -1799,6 +1798,34 @@ onUnmounted(() => {
   padding-right: 6px;
   padding-bottom: 6px;
   color: hsl(var(--foreground));
+}
+
+/* True dual: the page extends up under the window toolbar so the Quick
+   access column reaches the top of the window; workspace content starts
+   below the toolbar row, keeping the Quick access header, both tab bars
+   and both address bars aligned. The window toolbar (drag region,
+   actions, window controls) stays on top unchanged. */
+
+.navigator-page--true-dual {
+  height: 100vh;
+  margin-top: calc(-1 * var(--window-toolbar-height));
+}
+
+.navigator-page--true-dual .navigator-page__workspace {
+  padding-top: var(--window-toolbar-height);
+}
+
+/* Quick access column itself reaches the window top; only its content
+   starts below the toolbar row, aligned with the top tab bar. */
+
+.navigator-page--true-dual :deep(.navigation-panel-frame__column),
+.navigator-page--true-dual :deep(.navigation-panel-frame__handle) {
+  height: calc(100% + var(--window-toolbar-height));
+  margin-top: calc(-1 * var(--window-toolbar-height));
+}
+
+.navigator-page--true-dual :deep(.navigation-panel) {
+  padding-top: var(--window-toolbar-height);
 }
 
 .navigator-page__main {
@@ -1944,7 +1971,7 @@ onUnmounted(() => {
   flex: 1;
 }
 
-.navigator-page__bottom-tab-bar {
+.navigator-page__pane-tab-bar {
   display: flex;
   overflow: hidden;
   height: var(--window-toolbar-height);

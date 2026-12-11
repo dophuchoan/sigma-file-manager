@@ -1264,6 +1264,10 @@ const EARLY_PREVENT_DEFAULT_SHORTCUT_IDS: ReadonlySet<ShortcutId> = new Set([
   'copyCurrentDirectoryPath',
   'switchToNextTab',
   'switchToPreviousTab',
+  // Space (quick view) must preventDefault synchronously during the
+  // keydown dispatch: the handler is async, so preventing default after
+  // awaiting it is too late and the browser page-scrolls the file list.
+  'quickView',
 ]);
 
 function keyboardEventTouchesAddressBarPathEditor(event: KeyboardEvent): boolean {

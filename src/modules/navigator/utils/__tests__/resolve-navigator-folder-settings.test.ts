@@ -15,7 +15,9 @@ import {
   hasNavigatorFolderSettings,
   remapNavigatorFolderSettingsPaths,
   removeNavigatorFolderSettingsPaths,
+  createNavigatorFolderSettingsOverrideSnapshot,
   resolveNavigatorFolderSettings,
+  resolveNavigatorPaneLayout,
 } from '../resolve-navigator-folder-settings';
 
 function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSettingsNavigator {
@@ -257,6 +259,43 @@ describe('resolve navigator folder settings', () => {
     const inherited = resolveNavigatorFolderSettings(navigator, 'D:/work/project/src');
     expect(inherited.layout).toBe('list');
     expect(inherited.showHiddenFiles).toBe(true);
+  });
+
+  it('honors an explicit folder layout in either true-dual pane', () => {
+    // Regression (v7): bottom pane menu showed Columns selected but the
+    // pane rendered List because the dual preset coerced bottom Columns
+    // to List and forced the top pane to Columns.
+    const navigator = createNavigator({
+      folderSettings: {
+        'D:/bottom': { layout: 'columns' } as unknown as NavigatorFolderSettings,
+        'D:/top': { layout: 'grid' } as unknown as NavigatorFolderSettings,
+      },
+    });
+
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/bottom', 1, true)).toBe('columns');
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/top', 0, true)).toBe('grid');
+    // Inherited explicit layout wins in the bottom pane too.
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/bottom/sub', 1, true)).toBe('columns');
+  });
+
+  it('uses the dual preset default only without an explicit layout', () => {
+    const navigator = createNavigator();
+
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/any', 0, true)).toBe('columns');
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/any', 1, true)).toBe('list');
+    // Outside dual the global layout applies to both panes.
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/any', 0, false)).toBe('list');
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/any', 1, false)).toBe('list');
+  });
+
+  it('stores an explicitly chosen layout even when it equals the global default', () => {
+    const navigator = createNavigator();
+
+    expect(createNavigatorFolderSettingsOverrideSnapshot(
+      navigator,
+      'D:/any',
+      { layout: 'list' },
+    )).toEqual({ layout: 'list' });
   });
 
   it('canonicalizes slashes and trailing slashes when looking up a path', () => {

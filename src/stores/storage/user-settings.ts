@@ -238,7 +238,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     focusWindowOnDriveConnected: true,
     preventDropdownCloseFocusReturn: false,
     quickAccessOnHover: true,
-    quickAccessSectionOrder: ['favorites', 'tagged'],
+    quickAccessSectionOrder: ['favorites', 'drives', 'tagged'],
     tooltipDelayMs: 0,
     launchAtStartup: false,
     launchAtStartupHidden: false,

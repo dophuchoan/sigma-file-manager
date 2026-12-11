@@ -214,7 +214,7 @@ export type ClipboardSettings = {
   showToolbarForExternalPaths: boolean;
 };
 
-export type QuickAccessSectionId = 'favorites' | 'tagged';
+export type QuickAccessSectionId = 'favorites' | 'drives' | 'tagged';
 
 export type UserSettings = {
   language: LocalizationLanguage;
