@@ -242,17 +242,78 @@ export function hasNavigatorFolderSettings(
   );
 }
 
+/**
+ * Layout is inherited from the nearest ancestor folder that has an explicit
+ * layout override. Without this, choosing Columns (or Grid) for a folder and
+ * then double-clicking into a subfolder silently reverted to the global
+ * layout, because the subfolder itself has no override. An explicit layout
+ * on the folder itself (or a nearer ancestor) always wins, so choosing
+ * List/Grid inside a Columns subtree still works.
+ */
+function lookupInheritedNavigatorFolderLayout(
+  navigator: UserSettingsNavigator,
+  path: string,
+): NavigatorFolderLayoutName | null {
+  const comparisonPath = normalizePathForComparison(path);
+
+  if (!comparisonPath || !isRecord(navigator.folderSettings)) {
+    return null;
+  }
+
+  let inheritedLayout: NavigatorFolderLayoutName | null = null;
+  let inheritedDepth = -1;
+
+  for (const [storedPath, folderSettings] of Object.entries(navigator.folderSettings)) {
+    if (!isRecord(folderSettings) || !isNavigatorFolderLayoutName(folderSettings.layout)) {
+      continue;
+    }
+
+    const storedComparisonPath = normalizePathForComparison(storedPath);
+    const ancestorPrefix = storedComparisonPath.endsWith('/')
+      ? storedComparisonPath
+      : `${storedComparisonPath}/`;
+    const isSelfOrAncestor = comparisonPath === storedComparisonPath
+      || comparisonPath.startsWith(ancestorPrefix);
+
+    if (isSelfOrAncestor && storedComparisonPath.length > inheritedDepth) {
+      inheritedLayout = folderSettings.layout;
+      inheritedDepth = storedComparisonPath.length;
+    }
+  }
+
+  return inheritedLayout;
+}
+
 export function resolveNavigatorFolderSettings(
   navigator: UserSettingsNavigator,
   path: string,
 ): NavigatorFolderSettings {
   const storedSettings = lookupStoredNavigatorFolderSettings(navigator, path);
+  const inheritedLayout = lookupInheritedNavigatorFolderLayout(navigator, path);
 
   if (!storedSettings) {
-    return createNavigatorFolderSettingsSnapshot(navigator);
+    const snapshot = createNavigatorFolderSettingsSnapshot(navigator);
+
+    return inheritedLayout
+      ? {
+          ...snapshot,
+          layout: inheritedLayout,
+        }
+      : snapshot;
   }
 
-  return mergeFolderSettingsWithGlobal(storedSettings, navigator);
+  const merged = mergeFolderSettingsWithGlobal(storedSettings, navigator);
+
+  // The folder's own explicit layout wins; only fill in from an ancestor
+  // when this folder's stored settings carry no layout of their own.
+  if (!isNavigatorFolderLayoutName(storedSettings.layout) && inheritedLayout) {
+    return {
+      ...merged,
+      layout: inheritedLayout,
+    };
+  }
+
+  return merged;
 }
 
 export function createNavigatorFolderSettingsWriteSnapshot(

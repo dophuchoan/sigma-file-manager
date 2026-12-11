@@ -875,6 +875,18 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return tabGroup.length > 1;
   }
 
+  function ensureSplitView() {
+    if (!currentWorkspace.value) {
+      return;
+    }
+
+    const tabGroup = getCurrentTabGroup(currentWorkspace.value);
+
+    if (tabGroup && !isTabGroupSplit(tabGroup)) {
+      enableSplitView(tabGroup);
+    }
+  }
+
   function toggleSplitView() {
     if (!currentWorkspace.value) {
       return;
@@ -1194,6 +1206,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     setCurrentTabIndex,
     setTabs,
     toggleSplitView,
+    ensureSplitView,
     separateTabGroup,
     setTabFilterQuery,
     setPendingLaunchReveal,

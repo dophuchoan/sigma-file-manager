@@ -111,6 +111,8 @@
   "splitOrientationVerticalTooltip": "Panes sit next to each other",
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
+  "dualLayout": "Dual layout (top/bottom)",
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
   "filter": {
     "filter": "Filter",
     "showHiddenItems": "Show Hidden Items",

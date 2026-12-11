@@ -18,7 +18,7 @@ import { isInfusionBlendMode, normalizeInfusionBlendMode } from '@/utils/infusio
 import { DEFAULT_SPLIT_ORIENTATION, isSplitOrientation } from '@/types/user-settings';
 
 export const USER_SETTINGS_SCHEMA_VERSION_KEY = '__schemaVersion';
-export const USER_SETTINGS_SCHEMA_VERSION = 30;
+export const USER_SETTINGS_SCHEMA_VERSION = 31;
 
 export const DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS = [
   '/node_modules',
@@ -507,6 +507,10 @@ async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: num
     if (!isSplitOrientation(splitOrientation)) {
       await storage.set('navigator.splitOrientation', DEFAULT_SPLIT_ORIENTATION);
     }
+  }
+
+  if (fromVersion === 30 && toVersion === 31) {
+    await setDefaultBooleanIfMissing(storage, 'navigator.dualLayout', false);
   }
 
   if (fromVersion === 6 && toVersion === 7) {

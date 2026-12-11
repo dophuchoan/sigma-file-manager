@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SPLIT_ORIENTATION,
   isSplitOrientation,
+  resolveDualLayout,
   resolveSplitOrientation,
 } from '@/types/user-settings';
 
@@ -25,6 +26,16 @@ describe('split orientation', () => {
     for (const value of [undefined, null, '', 'diagonal', 42, true, {}, []]) {
       expect(isSplitOrientation(value)).toBe(false);
       expect(resolveSplitOrientation(value)).toBe('vertical');
+    }
+  });
+});
+
+describe('dual layout preset', () => {
+  it('is off by default and only true enables it', () => {
+    expect(resolveDualLayout(true)).toBe(true);
+
+    for (const value of [undefined, null, false, '', 'true', 1, {}, []]) {
+      expect(resolveDualLayout(value)).toBe(false);
     }
   });
 });

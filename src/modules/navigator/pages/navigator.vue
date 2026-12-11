@@ -20,7 +20,7 @@ import { TabBar } from '@/modules/tab-bar';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { resolveSplitOrientation } from '@/types/user-settings';
+import { resolveDualLayout, resolveSplitOrientation } from '@/types/user-settings';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
@@ -390,16 +390,57 @@ provideExternalClipboardContext({
   copyClipboardImageTo,
 });
 
-function getLayoutForPath(path: string | undefined): 'list' | 'grid' | 'columns' {
-  return resolveNavigatorFolderSettings(
+const dualLayout = computed(() => resolveDualLayout(
+  userSettingsStore.userSettings.navigator.dualLayout,
+));
+
+function getLayoutForPath(
+  path: string | undefined,
+  paneIndex = 0,
+): 'list' | 'grid' | 'columns' {
+  const layout = resolveNavigatorFolderSettings(
     userSettingsStore.userSettings.navigator,
     path ?? '',
   ).layout;
+
+  if (!dualLayout.value) {
+    return layout;
+  }
+
+  // Columns Dual preset: the top pane is the Miller columns navigator, the
+  // bottom pane is the detail list (grid stays available there). Both panes
+  // share the one tab bar; turning the preset off restores folder layouts.
+  if (paneIndex === 0) {
+    return 'columns';
+  }
+
+  return layout === 'columns' ? 'list' : layout;
 }
+
+// Dual layout is always on while enabled: every tab group gets its second
+// (bottom) pane automatically, including after tab-group switches and
+// after a pane was closed/separated back to a single tab.
+watch(
+  () => [
+    dualLayout.value,
+    workspacesStore.currentTabGroup?.[0]?.id,
+    workspacesStore.currentTabGroup?.length,
+  ] as const,
+  ([isDualLayout]) => {
+    if (isDualLayout && !globalSearchStore.isOpen) {
+      workspacesStore.ensureSplitView();
+    }
+  },
+  { immediate: true },
+);
 
 const wasSplitViewBeforeSearch = ref(false);
 
 watch(() => globalSearchStore.isOpen, (isOpen) => {
+  if (dualLayout.value) {
+    return;
+  }
+
   if (isOpen) {
     wasSplitViewBeforeSearch.value = isSplitView.value;
 
@@ -431,8 +472,15 @@ watch(
   { deep: true },
 );
 
-function handleToggleSplitView() {
+async function handleToggleSplitView() {
   if (globalSearchStore.isOpen) return;
+
+  if (dualLayout.value) {
+    // Split toggle is the way out of the always-on dual preset; the second
+    // pane tab is closed by toggleSplitView, no tab-group data is lost.
+    await userSettingsStore.set('navigator.dualLayout', false);
+  }
+
   workspacesStore.toggleSplitView();
 }
 
@@ -442,8 +490,10 @@ const splitViewMode = computed(() => userSettingsStore.userSettings.navigator.sp
 // The panel group `direction` names the layout axis, so it is the inverse.
 // Pane sizing stays ratio-based (default-size 50, min 15) in both orientations;
 // tab.paneWidth is persisted by the workspaces store but never read for sizing.
-const splitOrientation = computed(() => resolveSplitOrientation(
-  userSettingsStore.userSettings.navigator.splitOrientation,
+const splitOrientation = computed(() => (
+  dualLayout.value
+    ? 'horizontal'
+    : resolveSplitOrientation(userSettingsStore.userSettings.navigator.splitOrientation)
 ));
 const splitPanesDirection = computed(() => (
   splitOrientation.value === 'horizontal' ? 'vertical' : 'horizontal'
@@ -1426,7 +1476,7 @@ onUnmounted(() => {
                           :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
                           :tab="tab"
                           :pane-index="index"
-                          :layout="getLayoutForPath(tab.path)"
+                          :layout="getLayoutForPath(tab.path, index)"
                           :track-relative-time="trackNavigatorRelativeTime"
                           :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
                           :is-split-view="true"
@@ -1579,7 +1629,7 @@ onUnmounted(() => {
                     :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
                     :tab="tab"
                     :pane-index="index"
-                    :layout="getLayoutForPath(tab.path)"
+                    :layout="getLayoutForPath(tab.path, index)"
                     :track-relative-time="trackNavigatorRelativeTime"
                     :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
                     :is-split-view="true"
@@ -1766,6 +1816,12 @@ onUnmounted(() => {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
+  transition: flex-grow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* No lag while the divider itself is being dragged. */
+.navigator-page__panes:has(:deep([data-resize-handle-state="drag"])) :deep([data-panel]) {
+  transition: none;
 }
 
 .navigator-page__panes-wrapper {
@@ -1800,6 +1856,29 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   border-radius: var(--radius-sm);
+  animation: navigator-pane-enter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes navigator-pane-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigator-page__pane {
+    animation: none;
+  }
+
+  .navigator-page__panes :deep([data-panel]) {
+    transition: none;
+  }
 }
 
 .navigator-page__compact-header {

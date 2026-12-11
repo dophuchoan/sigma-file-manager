@@ -399,6 +399,15 @@ export function resolveSplitOrientation(value: unknown): SplitOrientation {
   return isSplitOrientation(value) ? value : DEFAULT_SPLIT_ORIENTATION;
 }
 
+/**
+ * OneCommander-style Columns Dual preset: two stacked panes (top/bottom)
+ * under the shared tab bar, always on while enabled. Default off so
+ * existing users keep the current single/split behavior.
+ */
+export function resolveDualLayout(value: unknown): boolean {
+  return value === true;
+}
+
 export type NavigatorFolderLayoutName = 'list' | 'grid' | 'columns';
 
 export type NavigatorGrouping = 'none' | 'kind' | 'modified';
@@ -429,6 +438,7 @@ export type UserSettingsNavigator = {
   showHiddenFiles: boolean;
   splitViewMode: SplitViewMode;
   splitOrientation: SplitOrientation;
+  dualLayout: boolean;
   folderSettings: NavigatorFolderSettingsMap;
   folderIconTheme: NavigatorIconTheme;
   fileIconTheme: NavigatorIconTheme;

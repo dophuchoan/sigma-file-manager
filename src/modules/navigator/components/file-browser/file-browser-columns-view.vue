@@ -15,7 +15,12 @@ import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolv
 import { resolveDirectoryContents } from '@/utils/virtual-locations';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
+import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserListView from './file-browser-list-view.vue';
+import {
+  getFileBrowserEntrySections,
+  type FileBrowserEntrySection,
+} from './file-browser-entry-groups';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes, formatDate } from './utils';
 import {
@@ -104,6 +109,30 @@ const currentColumnWidth = computed(() => {
 
   return Math.max(current.width, containerWidth.value - ancestorWidth);
 });
+// Group-by is kept in Columns: the destination column renders the same
+// sections (kind / modified / none, per the folder grouping setting) as
+// list view. Ancestor columns stay flat compact navigation.
+const currentColumnSections = computed<FileBrowserEntrySection[]>(() => (
+  getFileBrowserEntrySections(ctx.entries.value, ctx.grouping.value)
+));
+
+function columnSections(column: MillerColumn): FileBrowserEntrySection[] {
+  if (column.isCurrent) {
+    return currentColumnSections.value;
+  }
+
+  return [{
+    id: 'all',
+    showHeader: false,
+    labelKey: null,
+    icon: 'none',
+    entries: column.entries,
+    cardHeight: 'file',
+    headerPaddingTop: 0,
+    gridLeadingPaddingTop: 0,
+  }];
+}
+
 const showEntrySize = computed(() => currentColumnWidth.value >= 340);
 const showEntryModified = computed(() => currentColumnWidth.value >= 430);
 
@@ -157,7 +186,12 @@ async function loadAncestorColumns(paths: string[]) {
   }));
 }
 
-function scrollToCurrentColumn() {
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function scrollToCurrentColumn(smooth = false) {
   nextTick(() => {
     const container = containerRef.value;
 
@@ -190,8 +224,20 @@ function scrollToCurrentColumn() {
       });
 
     // Destination column pinned fully visible at the right edge; older
-    // columns overflow to the left.
-    container.scrollLeft = container.scrollWidth;
+    // columns overflow to the left. Navigation scrolls smoothly; the final
+    // snap after the column width transition keeps it exactly pinned.
+    if (smooth && !prefersReducedMotion()) {
+      container.scrollTo({
+        left: container.scrollWidth,
+        behavior: 'smooth',
+      });
+      window.setTimeout(() => {
+        container.scrollLeft = container.scrollWidth;
+      }, 240);
+    }
+    else {
+      container.scrollLeft = container.scrollWidth;
+    }
   });
 }
 
@@ -201,7 +247,7 @@ watch(columnPaths, (paths) => {
   }
 
   void loadAncestorColumns(paths);
-  scrollToCurrentColumn();
+  scrollToCurrentColumn(true);
 }, { immediate: true });
 
 // Entries may change on disk while staying in the same folder; drop the
@@ -278,14 +324,17 @@ function handleCollapsedColumnClick(column: MillerColumn) {
     @contextmenu.self="ctx.handleBackgroundContextMenu"
   >
     <section
-      v-for="column in columns"
+      v-for="(column, columnIndex) in columns"
       :key="column.path"
       class="file-browser-columns-view__column"
       :class="{
         'file-browser-columns-view__column--current': column.isCurrent,
         'file-browser-columns-view__column--collapsed': column.state === 'collapsed',
       }"
-      :style="columnStyle(column)"
+      :style="{
+        ...columnStyle(column),
+        '--column-enter-delay': `${Math.min(columnIndex, 6) * 24}ms`,
+      }"
       :data-column-path="column.path"
       :data-column-state="column.state"
     >
@@ -327,62 +376,77 @@ function handleCollapsedColumnClick(column: MillerColumn) {
           </span>
         </header>
         <div class="file-browser-columns-view__column-entries">
-          <div
-            v-for="entry in column.entries"
-            :key="entry.path"
-            role="button"
-            tabindex="0"
-            class="file-browser-columns-view__entry"
-            :class="{
-              'file-browser-columns-view__entry--dir': entry.is_dir,
-              'file-browser-columns-view__entry--hidden': entry.is_hidden,
-              'file-browser-columns-view__entry--current': column.isCurrent,
-            }"
-            :title="entry.name"
-            :data-entry-path="column.isCurrent ? entry.path : undefined"
-            :data-ancestor-active="!column.isCurrent
-              && column.nextColumnPath
-              && isActiveColumnEntry(entry.path, column.nextColumnPath)
-              ? 'true'
-              : undefined"
-            :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
-            :data-drop-target="entry.is_dir || undefined"
-            @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
-            @mouseup="column.isCurrent ? ctx.onEntryMouseUp(entry, $event) : undefined"
-            @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
-            @dblclick="!column.isCurrent ? handleAncestorEntryDoubleClick(entry) : undefined"
-            @focus="column.isCurrent ? ctx.handleEntryFocus(entry, $event) : undefined"
-            @contextmenu="column.isCurrent
-              ? ctx.handleEntryContextMenu(entry)
-              : $event.preventDefault()"
+          <template
+            v-for="section in columnSections(column)"
+            :key="section.id"
           >
-            <FileBrowserEntryIcon
-              :entry="entry"
-              :size="column.isCurrent ? 16 : 14"
-              class="file-browser-columns-view__entry-icon"
-              :class="{ 'file-browser-columns-view__entry-icon--folder': entry.is_dir }"
-            />
-            <span class="file-browser-columns-view__entry-name">{{ entry.name }}</span>
-            <template v-if="column.isCurrent">
-              <span
-                v-if="showEntrySize"
-                class="file-browser-columns-view__entry-size"
-              >
-                {{ getEntrySizeDisplay(entry) }}
-              </span>
-              <span
-                v-if="showEntryModified"
-                class="file-browser-columns-view__entry-modified"
-              >
-                {{ entry.modified_time > 0 ? formatDate(entry.modified_time) : '' }}
-              </span>
-            </template>
-            <ChevronRightIcon
-              v-else-if="entry.is_dir"
-              :size="12"
-              class="file-browser-columns-view__entry-chevron"
-            />
-          </div>
+            <div
+              v-if="section.showHeader && section.labelKey"
+              class="file-browser-columns-view__section-header"
+            >
+              <FileBrowserGridSectionBar
+                :label="t(section.labelKey)"
+                :count="section.entries.length"
+                :icon="section.icon"
+              />
+            </div>
+            <div
+              v-for="entry in section.entries"
+              :key="entry.path"
+              role="button"
+              tabindex="0"
+              class="file-browser-columns-view__entry"
+              :class="{
+                'file-browser-columns-view__entry--dir': entry.is_dir,
+                'file-browser-columns-view__entry--hidden': entry.is_hidden,
+                'file-browser-columns-view__entry--current': column.isCurrent,
+              }"
+              :title="entry.name"
+              :data-entry-path="column.isCurrent ? entry.path : undefined"
+              :data-ancestor-active="!column.isCurrent
+                && column.nextColumnPath
+                && isActiveColumnEntry(entry.path, column.nextColumnPath)
+                ? 'true'
+                : undefined"
+              :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
+              :data-drop-target="entry.is_dir || undefined"
+              @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
+              @mouseup="column.isCurrent ? ctx.onEntryMouseUp(entry, $event) : undefined"
+              @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
+              @dblclick="!column.isCurrent ? handleAncestorEntryDoubleClick(entry) : undefined"
+              @focus="column.isCurrent ? ctx.handleEntryFocus(entry, $event) : undefined"
+              @contextmenu="column.isCurrent
+                ? ctx.handleEntryContextMenu(entry)
+                : $event.preventDefault()"
+            >
+              <FileBrowserEntryIcon
+                :entry="entry"
+                :size="column.isCurrent ? 18 : 16"
+                class="file-browser-columns-view__entry-icon"
+                :class="{ 'file-browser-columns-view__entry-icon--folder': entry.is_dir }"
+              />
+              <span class="file-browser-columns-view__entry-name">{{ entry.name }}</span>
+              <template v-if="column.isCurrent">
+                <span
+                  v-if="showEntrySize"
+                  class="file-browser-columns-view__entry-size"
+                >
+                  {{ getEntrySizeDisplay(entry) }}
+                </span>
+                <span
+                  v-if="showEntryModified"
+                  class="file-browser-columns-view__entry-modified"
+                >
+                  {{ entry.modified_time > 0 ? formatDate(entry.modified_time) : '' }}
+                </span>
+              </template>
+              <ChevronRightIcon
+                v-else-if="entry.is_dir"
+                :size="12"
+                class="file-browser-columns-view__entry-chevron"
+              />
+            </div>
+          </template>
         </div>
       </template>
     </section>
@@ -401,7 +465,7 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   box-sizing: border-box;
   flex: 1;
   align-items: stretch;
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  scroll-behavior: smooth;
 }
 
 .file-browser-columns-view__column {
@@ -410,7 +474,26 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   min-width: 0;
   box-sizing: border-box;
   flex-direction: column;
+  animation: file-browser-column-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--column-enter-delay, 0ms);
   border-inline-end: 1px solid hsl(var(--border) / 60%);
+  transition:
+    flex-basis 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+}
+
+@keyframes file-browser-column-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .file-browser-columns-view__column--current {
@@ -491,6 +574,16 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   text-overflow: ellipsis;
 }
 
+.file-browser-columns-view__section-header {
+  padding-top: 8px;
+  padding-bottom: 2px;
+}
+
+.file-browser-columns-view__section-header :deep(.file-browser-grid-section-bar) {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
 .file-browser-columns-view__column-entries {
   overflow: hidden auto;
   min-height: 0;
@@ -508,6 +601,7 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   cursor: default;
   font-size: 12px;
   gap: 6px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
 }
 
@@ -588,5 +682,17 @@ function handleCollapsedColumnClick(column: MillerColumn) {
 .file-browser-columns-view__entry-chevron {
   flex-shrink: 0;
   color: hsl(var(--muted-foreground) / 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-browser-columns-view {
+    scroll-behavior: auto;
+  }
+
+  .file-browser-columns-view__column,
+  .file-browser-columns-view__entry {
+    animation: none;
+    transition: none;
+  }
 }
 </style>

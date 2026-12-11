@@ -111,6 +111,8 @@
   "splitOrientationVerticalTooltip": "Hai ngăn nằm cạnh nhau",
   "splitOrientationHorizontal": "Trên/dưới",
   "splitOrientationHorizontalTooltip": "Hai ngăn xếp trên và dưới nhau",
+  "dualLayout": "Dual trên/dưới",
+  "dualLayoutTooltip": "Luôn hiện hai ngăn xếp trên/dưới dưới thanh tab chung: Miller columns ở trên, danh sách chi tiết ở dưới",
   "filter": {
     "filter": "Lọc",
     "showHiddenItems": "Hiển thị mục ẩn",

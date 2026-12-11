@@ -36,7 +36,12 @@ import {
 } from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
-import { resolveSplitOrientation, type SplitOrientation, type SplitViewMode } from '@/types/user-settings';
+import {
+  resolveDualLayout,
+  resolveSplitOrientation,
+  type SplitOrientation,
+  type SplitViewMode,
+} from '@/types/user-settings';
 
 const props = defineProps<{
   isSplitView: boolean;
@@ -76,9 +81,19 @@ async function handleSplitViewModeChange(value: string | number) {
   await setSplitViewMode(value);
 }
 
-const splitOrientation = computed(() => resolveSplitOrientation(
-  userSettingsStore.userSettings.navigator.splitOrientation,
+const dualLayout = computed(() => resolveDualLayout(
+  userSettingsStore.userSettings.navigator.dualLayout,
 ));
+
+const splitOrientation = computed(() => (
+  dualLayout.value
+    ? 'horizontal'
+    : resolveSplitOrientation(userSettingsStore.userSettings.navigator.splitOrientation)
+));
+
+async function handleToggleDualLayout(enabled: boolean) {
+  await userSettingsStore.set('navigator.dualLayout', enabled);
+}
 
 async function handleSplitOrientationChange(value: string | number) {
   if (value !== 'vertical' && value !== 'horizontal') {
@@ -177,6 +192,43 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                   class="navigator-settings-menu__item navigator-settings-menu__row"
                 >
                   <span class="navigator-settings-menu__row-label">
+                    <PanelTopBottomDashedIcon
+                      :size="16"
+                      class="navigator-settings-menu__row-icon"
+                    />
+                    {{ t('dualLayout') }}
+                  </span>
+                  <div class="navigator-settings-menu__item-controls">
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <button
+                          type="button"
+                          class="navigator-settings-menu__info-trigger"
+                          :aria-label="t('dualLayoutTooltip')"
+                          @click.stop
+                        >
+                          <CircleHelpIcon :size="14" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        side="top"
+                        class="navigator-settings-menu__info-tooltip"
+                      >
+                        {{ t('dualLayoutTooltip') }}
+                      </TooltipContent>
+                    </Tooltip>
+                    <Switch
+                      class="navigator-settings-menu__switch"
+                      :model-value="dualLayout"
+                      @update:model-value="handleToggleDualLayout"
+                    />
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  @select.prevent
+                  class="navigator-settings-menu__item navigator-settings-menu__row"
+                >
+                  <span class="navigator-settings-menu__row-label">
                     <Rows2Icon
                       v-if="splitOrientation === 'horizontal'"
                       :size="16"
@@ -197,7 +249,10 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                     <TabsList class="sigma-ui-tabs-list--page">
                       <Tooltip>
                         <TooltipTrigger as-child>
-                          <TabsTrigger value="vertical">
+                          <TabsTrigger
+                            value="vertical"
+                            :disabled="dualLayout"
+                          >
                             {{ t('splitOrientationVertical') }}
                           </TabsTrigger>
                         </TooltipTrigger>
@@ -207,7 +262,10 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger as-child>
-                          <TabsTrigger value="horizontal">
+                          <TabsTrigger
+                            value="horizontal"
+                            :disabled="dualLayout"
+                          >
                             {{ t('splitOrientationHorizontal') }}
                           </TabsTrigger>
                         </TooltipTrigger>

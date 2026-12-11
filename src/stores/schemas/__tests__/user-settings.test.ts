@@ -401,4 +401,21 @@ describe('migrateUserSettingsStorage', () => {
     expect(invalidStorage.values.get('navigator.splitOrientation')).toBe('vertical');
     expect(savedStorage.values.get('navigator.splitOrientation')).toBe('horizontal');
   });
+
+  it('defaults dual layout off when migrating from schema version 30', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 30,
+    });
+    const savedStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 30,
+      'navigator.dualLayout': true,
+    });
+
+    await migrateUserSettingsStorage(storage);
+    await migrateUserSettingsStorage(savedStorage);
+
+    expect(storage.values.get('navigator.dualLayout')).toBe(false);
+    expect(savedStorage.values.get('navigator.dualLayout')).toBe(true);
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+  });
 });

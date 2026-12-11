@@ -28,6 +28,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     boldActiveTabTitle: false,
     splitViewMode: 'split',
     splitOrientation: 'vertical',
+    dualLayout: false,
     layout: {
       type: {
         title: 'listLayout',
@@ -220,6 +221,42 @@ describe('resolve navigator folder settings', () => {
 
     expect(resolveNavigatorFolderSettings(globalNavigator, 'C:/Users/aleks').layout)
       .toBe('columns');
+  });
+
+  it('inherits the columns layout into subfolders when navigating deeper', () => {
+    // Regression: choosing Columns for a folder, then double-clicking into
+    // a subfolder (which has no override of its own) reverted to the global
+    // list layout.
+    const navigator = createNavigator({
+      folderSettings: {
+        'D:/work': { layout: 'columns' } as unknown as NavigatorFolderSettings,
+      },
+    });
+
+    expect(resolveNavigatorFolderSettings(navigator, 'D:/work/project').layout).toBe('columns');
+    expect(resolveNavigatorFolderSettings(navigator, 'D:/work/project/src').layout).toBe('columns');
+    // Outside the subtree the global layout still applies.
+    expect(resolveNavigatorFolderSettings(navigator, 'D:/other').layout).toBe('list');
+    // A sibling sharing a name prefix is not a descendant.
+    expect(resolveNavigatorFolderSettings(navigator, 'D:/workshop').layout).toBe('list');
+  });
+
+  it('lets the nearest explicit layout win over an inherited one', () => {
+    const navigator = createNavigator({
+      folderSettings: {
+        'D:/work': { layout: 'columns' } as unknown as NavigatorFolderSettings,
+        'D:/work/project': { layout: 'list' } as unknown as NavigatorFolderSettings,
+        'D:/work/project/src': {
+          showHiddenFiles: true,
+        } as unknown as NavigatorFolderSettings,
+      },
+    });
+
+    expect(resolveNavigatorFolderSettings(navigator, 'D:/work/project').layout).toBe('list');
+    // Stored settings without a layout still inherit from the nearest ancestor.
+    const inherited = resolveNavigatorFolderSettings(navigator, 'D:/work/project/src');
+    expect(inherited.layout).toBe('list');
+    expect(inherited.showHiddenFiles).toBe(true);
   });
 
   it('canonicalizes slashes and trailing slashes when looking up a path', () => {

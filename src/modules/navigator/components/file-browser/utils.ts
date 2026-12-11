@@ -3,18 +3,11 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { convertFileSrc } from '@tauri-apps/api/core';
-import {
-  FolderIcon,
-  FileIcon,
-  FileTextIcon,
-  FileImageIcon,
-  FileVideoIcon,
-  FileAudioIcon,
-  FileCodeIcon,
-  FileArchiveIcon,
-} from '@lucide/vue';
 import type { Component } from 'vue';
-import { FILE_EXTENSIONS } from '@/constants';
+import {
+  getColorfulEntryIconComponent,
+  getEntryIconCategory,
+} from '@/components/icons/colorful-entry-icon';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -43,19 +36,12 @@ export function getDefaultFileIconComponent(options: {
   isDirectory: boolean;
   extension?: string | null;
 }): Component {
-  if (options.isDirectory) return FolderIcon;
-
-  const extension = options.extension?.toLowerCase();
-  if (!extension) return FileIcon;
-
-  if (FILE_EXTENSIONS.IMAGE.includes(extension)) return FileImageIcon;
-  if (FILE_EXTENSIONS.VIDEO.includes(extension)) return FileVideoIcon;
-  if (FILE_EXTENSIONS.AUDIO.includes(extension)) return FileAudioIcon;
-  if (FILE_EXTENSIONS.CODE.includes(extension)) return FileCodeIcon;
-  if (FILE_EXTENSIONS.ARCHIVE.includes(extension)) return FileArchiveIcon;
-  if (FILE_EXTENSIONS.TEXT.includes(extension)) return FileTextIcon;
-
-  return FileIcon;
+  // Built-in default theme: colorful OneCommander-style icons (filled amber
+  // folders, saturated file-category badges) instead of thin monochrome
+  // outlines that disappear on dark background themes.
+  return getColorfulEntryIconComponent(
+    getEntryIconCategory(options.isDirectory, options.extension),
+  );
 }
 
 export function getFileIcon(entry: DirEntry): Component {
