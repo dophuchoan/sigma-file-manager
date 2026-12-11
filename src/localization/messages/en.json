@@ -93,6 +93,7 @@
   "tabs": {
     "newTab": "New tab",
     "duplicateTab": "Duplicate tab",
+    "moveTabToOtherPane": "Move tab to other pane",
     "separateTabs": "Separate tabs",
     "closeOtherTabs": "Close other tabs",
     "closeDuplicateTabs": "Close all duplicates",

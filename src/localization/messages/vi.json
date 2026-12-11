@@ -93,6 +93,7 @@
   "tabs": {
     "newTab": "Thẻ mới",
     "duplicateTab": "Nhân bản thẻ",
+    "moveTabToOtherPane": "Chuyển thẻ sang pane kia",
     "separateTabs": "Tách thẻ",
     "closeOtherTabs": "Đóng các thẻ khác",
     "closeDuplicateTabs": "Đóng tất cả bản trùng",

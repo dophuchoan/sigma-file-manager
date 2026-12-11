@@ -99,7 +99,8 @@
     "closeAllTabs": "Zapri vse zavihke",
     "defaultTabOpened": "Privzeti zavihek je bil odprt",
     "closedTabRestored": "Zaprt zavihek je bil obnovljen",
-    "noClosedTabsToRestore": "Ni zaprtih zavihkov za obnovitev"
+    "noClosedTabsToRestore": "Ni zaprtih zavihkov za obnovitev",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Razdeljen pogled",
   "splitViewModeSplit": "Razdeljen",

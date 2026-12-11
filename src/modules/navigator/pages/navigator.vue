@@ -281,9 +281,42 @@ const currentDirEntry = ref<DirEntry | null>(
 );
 const activeTabId = ref<string | null>(null);
 
+const dualLayout = computed(() => resolveDualLayout(
+  userSettingsStore.userSettings.navigator.dualLayout,
+));
+
+// True dual: top pane shows the primary strip's current tab, bottom pane
+// shows the secondary strip's current tab. Outside dual, the visible
+// panes are the current tab group's split tabs as before.
+const isTrueDual = computed(() => (
+  dualLayout.value
+  && !!workspacesStore.currentTabGroup?.[0]
+  && !!workspacesStore.secondaryCurrentTabGroup?.[0]
+));
+
+const visiblePaneTabs = computed<Tab[]>(() => {
+  if (isTrueDual.value) {
+    return [
+      workspacesStore.currentTabGroup![0],
+      workspacesStore.secondaryCurrentTabGroup![0],
+    ];
+  }
+
+  return workspacesStore.currentTabGroup ?? [];
+});
+
+const activeDualPaneIndex = computed<0 | 1>(() => {
+  if (!isTrueDual.value) {
+    return 0;
+  }
+
+  const indexByActiveTab = visiblePaneTabs.value.findIndex(tab => tab.id === activeTabId.value);
+  return indexByActiveTab === 1 ? 1 : (indexByActiveTab === 0 ? 0 : workspacesStore.activePaneIndex);
+});
+
 watch(() => workspacesStore.currentTabGroup, (newGroup, oldGroup) => {
   const currentTabIds = new Set(
-    workspacesStore.currentTabGroup?.map(tab => tab.id) || [],
+    visiblePaneTabs.value.map(tab => tab.id),
   );
 
   for (const tabId of paneRefsMap.value.keys()) {
@@ -305,6 +338,26 @@ watch(() => workspacesStore.currentTabGroup, (newGroup, oldGroup) => {
   }
 });
 
+// Tab-bar clicks / Ctrl+1..9 / MRU change the store's active pane group;
+// mirror that into the local active pane (glow, shortcuts, info panel).
+watch(
+  () => workspacesStore.activePaneTabGroup?.[0]?.id,
+  (newActiveTabId, oldActiveTabId) => {
+    if (!newActiveTabId || newActiveTabId === oldActiveTabId) {
+      return;
+    }
+
+    if (activeTabId.value !== newActiveTabId) {
+      selectedEntries.value = [];
+      activeTabId.value = newActiveTabId;
+      currentDirEntry.value = getDirectoryDirEntryFromTab(
+        workspacesStore.activePaneTabGroup?.[0],
+      );
+    }
+  },
+  { immediate: true },
+);
+
 const infoPanelEntry = computed(() => {
   if (selectedEntries.value.length > 0) {
     return selectedEntries.value[selectedEntries.value.length - 1];
@@ -313,20 +366,18 @@ const infoPanelEntry = computed(() => {
   return currentDirEntry.value;
 });
 
-const isSplitView = computed(() => {
-  return (workspacesStore.currentTabGroup?.length ?? 0) > 1;
-});
+const isSplitView = computed(() => visiblePaneTabs.value.length > 1);
 
 const activeSplitTab = computed(() => {
   if (!isSplitView.value || !activeTabId.value) {
     return undefined;
   }
 
-  return workspacesStore.currentTabGroup?.find(tab => tab.id === activeTabId.value);
+  return visiblePaneTabs.value.find(tab => tab.id === activeTabId.value);
 });
 
 const navigationPanelTab = computed(() => {
-  return activeSplitTab.value ?? workspacesStore.currentTabGroup?.[0];
+  return activeSplitTab.value ?? visiblePaneTabs.value[0];
 });
 
 const navigationPanelPath = computed(() => {
@@ -361,7 +412,7 @@ const externalClipboardPasteTargets = computed<ExternalClipboardPasteTarget[]>((
 
   return [0, 1].map(paneIndex => ({
     paneIndex,
-    path: workspacesStore.currentTabGroup?.[paneIndex]?.path,
+    path: visiblePaneTabs.value[paneIndex]?.path,
   }));
 });
 
@@ -390,10 +441,6 @@ provideExternalClipboardContext({
   copyClipboardImageTo,
 });
 
-const dualLayout = computed(() => resolveDualLayout(
-  userSettingsStore.userSettings.navigator.dualLayout,
-));
-
 function getLayoutForPath(
   path: string | undefined,
   paneIndex = 0,
@@ -417,18 +464,18 @@ function getLayoutForPath(
   return layout === 'columns' ? 'list' : layout;
 }
 
-// Dual layout is always on while enabled: every tab group gets its second
-// (bottom) pane automatically, including after tab-group switches and
-// after a pane was closed/separated back to a single tab.
+// True dual is always on while enabled: the bottom pane gets its own tab
+// strip automatically (migrating v6 split groups on first enable).
 watch(
   () => [
     dualLayout.value,
     workspacesStore.currentTabGroup?.[0]?.id,
     workspacesStore.currentTabGroup?.length,
+    workspacesStore.secondaryTabGroups.length,
   ] as const,
   ([isDualLayout]) => {
     if (isDualLayout && !globalSearchStore.isOpen) {
-      workspacesStore.ensureSplitView();
+      workspacesStore.ensureTrueDual();
     }
   },
   { immediate: true },
@@ -476,9 +523,11 @@ async function handleToggleSplitView() {
   if (globalSearchStore.isOpen) return;
 
   if (dualLayout.value) {
-    // Split toggle is the way out of the always-on dual preset; the second
-    // pane tab is closed by toggleSplitView, no tab-group data is lost.
+    // Split toggle is the way out of true dual. Bottom-strip tabs stay
+    // stored and come back when dual is re-enabled; nothing is closed.
     await userSettingsStore.set('navigator.dualLayout', false);
+    workspacesStore.setActivePaneIndex(0);
+    return;
   }
 
   workspacesStore.toggleSplitView();
@@ -504,12 +553,12 @@ const isLinkedMode = computed(() => splitViewMode.value === 'linked' && isSplitV
 const linkedPaneSyncQueue = createLinkedPaneSyncQueueState();
 
 function syncLinkedPane(entries: DirEntry[], tabId: string) {
-  const tabGroup = workspacesStore.currentTabGroup;
+  const paneTabs = visiblePaneTabs.value;
   const targetPath = getLinkedPaneNavigationTarget(
     entries,
     tabId,
-    tabGroup?.[0]?.id ?? null,
-    tabGroup?.length ?? 0,
+    paneTabs[0]?.id ?? null,
+    paneTabs.length,
   );
 
   if (!targetPath) {
@@ -521,15 +570,15 @@ function syncLinkedPane(entries: DirEntry[], tabId: string) {
     targetPath,
     () => drainLinkedPaneSyncQueue(
       linkedPaneSyncQueue,
-      () => workspacesStore.currentTabGroup?.length ?? 0,
+      () => visiblePaneTabs.value.length,
       () => {
-        const latestTabGroup = workspacesStore.currentTabGroup;
+        const latestPaneTabs = visiblePaneTabs.value;
 
-        if (!latestTabGroup || latestTabGroup.length < 2) {
+        if (latestPaneTabs.length < 2) {
           return undefined;
         }
 
-        return paneRefsMap.value.get(latestTabGroup[1].id)?.navigateToPath;
+        return paneRefsMap.value.get(latestPaneTabs[1].id)?.navigateToPath;
       },
     ),
   );
@@ -548,12 +597,17 @@ async function handleNavigationPanelNavigate(path: string) {
 }
 
 function activateTabPane(tabId: string) {
-  const tabIndex = workspacesStore.currentTabGroup?.findIndex(tab => tab.id === tabId) ?? -1;
+  const tabIndex = visiblePaneTabs.value.findIndex(tab => tab.id === tabId);
 
   activeTabId.value = tabId;
 
   if (tabIndex >= 0) {
-    workspacesStore.setCurrentTabIndex(tabIndex);
+    if (isTrueDual.value) {
+      workspacesStore.setActivePaneIndex(tabIndex === 1 ? 1 : 0);
+    }
+    else {
+      workspacesStore.setCurrentTabIndex(tabIndex);
+    }
   }
 }
 
@@ -684,7 +738,7 @@ function getFocusedSplitPaneRef(): FileBrowserInstance | undefined {
 
 function getNavigatorPaneRef(): FileBrowserInstance | undefined {
   if (!isSplitView.value) {
-    const currentTabId = workspacesStore.currentTabGroup?.[0]?.id;
+    const currentTabId = visiblePaneTabs.value[0]?.id;
 
     if (currentTabId && paneRefsMap.value.has(currentTabId)) {
       return paneRefsMap.value.get(currentTabId);
@@ -703,7 +757,7 @@ function getNavigatorPaneRef(): FileBrowserInstance | undefined {
     return paneRefsMap.value.get(activeTabId.value);
   }
 
-  const firstCurrentTabId = workspacesStore.currentTabGroup?.[0]?.id;
+  const firstCurrentTabId = visiblePaneTabs.value[0]?.id;
 
   if (firstCurrentTabId && paneRefsMap.value.has(firstCurrentTabId)) {
     return paneRefsMap.value.get(firstCurrentTabId);
@@ -786,7 +840,7 @@ function getNavigatorActionContext(currentDirectoryPath?: string) {
 }
 
 function getTabGroupFallbackPath(): string | undefined {
-  return activeSplitTab.value?.path || workspacesStore.currentTabGroup?.[0]?.path;
+  return activeSplitTab.value?.path || visiblePaneTabs.value[0]?.path;
 }
 
 function getActiveCurrentPath(): string | undefined {
@@ -961,10 +1015,7 @@ async function handlePasteShortcut() {
 }
 
 async function handlePasteToPane(paneIndex: number) {
-  const tabGroup = workspacesStore.currentTabGroup;
-  if (!tabGroup) return;
-
-  const tab = tabGroup[paneIndex];
+  const tab = visiblePaneTabs.value[paneIndex];
   if (!tab) return;
 
   const pane = paneRefsMap.value.get(tab.id);
@@ -1109,7 +1160,7 @@ async function openTerminalWithOptions(asAdmin: boolean) {
 }
 
 async function handleOpenNewTabShortcut() {
-  await workspacesStore.openNewTabGroup();
+  await workspacesStore.openNewTabGroup(undefined, { paneIndex: activeDualPaneIndex.value });
 }
 
 async function handleDuplicateCurrentTabShortcut() {
@@ -1128,7 +1179,7 @@ async function handleDuplicateCurrentTabShortcut() {
       getActivePaneRef()?.performSelectionAction?.('open-in-new-tab');
       return;
     case 'clone-path':
-      await workspacesStore.openNewTabGroup(target.path);
+      await workspacesStore.openNewTabGroup(target.path, { paneIndex: activeDualPaneIndex.value });
       return;
 
     default: {
@@ -1139,23 +1190,25 @@ async function handleDuplicateCurrentTabShortcut() {
 }
 
 async function handleCloseCurrentTabShortcut() {
-  const tabGroup = workspacesStore.currentTabGroup;
+  const tabGroup = isTrueDual.value
+    ? workspacesStore.activePaneTabGroup
+    : workspacesStore.currentTabGroup;
 
   if (tabGroup) {
-    await workspacesStore.closeTabGroup(tabGroup);
+    await workspacesStore.closeTabGroup(tabGroup, activeDualPaneIndex.value);
   }
 }
 
 async function handleRestoreLastClosedTabShortcut() {
-  return workspacesStore.restoreLastClosedTabGroup();
+  return workspacesStore.restoreLastClosedTabGroup(activeDualPaneIndex.value);
 }
 
 async function handleSwitchToPreviouslyUsedTabShortcut() {
-  return workspacesStore.switchToPreviouslyUsedTabGroup();
+  return workspacesStore.switchToPreviouslyUsedTabGroup(activeDualPaneIndex.value);
 }
 
 async function handleSwitchToPreviousTabShortcut() {
-  return workspacesStore.switchToAdjacentTabGroup('previous');
+  return workspacesStore.switchToAdjacentTabGroup('previous', activeDualPaneIndex.value);
 }
 
 async function handleOpenTerminalShortcut() {
@@ -1185,7 +1238,7 @@ function getFocusedItemRect(): DOMRect | null {
 }
 
 function switchToPane(paneIndex: number): boolean {
-  const targetTab = workspacesStore.currentTabGroup?.[paneIndex];
+  const targetTab = visiblePaneTabs.value[paneIndex];
   const targetPane = targetTab ? paneRefsMap.value.get(targetTab.id) : singlePaneRef.value;
 
   if (!targetPane) return false;
@@ -1215,12 +1268,12 @@ function switchToNavigationPanel(): boolean {
 
 function switchToAdjacentPane(direction: 'left' | 'right'): boolean {
   const activePane = getNavigatorPaneRef();
-  const activePaneIndex = workspacesStore.currentTabGroup?.findIndex(
+  const activePaneIndex = visiblePaneTabs.value.findIndex(
     tab => paneRefsMap.value.get(tab.id) === activePane,
-  ) ?? 0;
+  );
   const target = getNavigatorPaneSwitchTarget({
     direction,
-    paneCount: workspacesStore.currentTabGroup?.length ?? 1,
+    paneCount: visiblePaneTabs.value.length || 1,
     activePaneIndex: Math.max(activePaneIndex, 0),
     isNavigationPanelOpen: navigationPanelLayout.navigationPanelSlideVisible.value,
     isNavigationPanelFocused: isNavigationPanelFocused(),
@@ -1353,7 +1406,7 @@ function registerShortcutHandlers() {
   tabGroupShortcutIds.forEach((shortcutId, index) => {
     shortcutsStore.registerHandler(
       shortcutId,
-      () => workspacesStore.switchToTabGroupByIndex(index),
+      () => workspacesStore.switchToTabGroupByIndex(index, activeDualPaneIndex.value),
     );
   });
   shortcutsStore.registerHandler('openTerminal', handleOpenTerminalShortcut);
@@ -1463,7 +1516,7 @@ onUnmounted(() => {
                 >
                   <template v-if="workspacesStore.currentTabGroup && isSplitView">
                     <template
-                      v-for="(tab, index) in workspacesStore.currentTabGroup"
+                      v-for="(tab, index) in visiblePaneTabs"
                       :key="tab.id"
                     >
                       <ResizablePanel
@@ -1472,18 +1525,30 @@ onUnmounted(() => {
                         @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
                         @mousedown="handlePaneFocus(tab.id)"
                       >
-                        <FileBrowser
-                          :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                          :tab="tab"
-                          :pane-index="index"
-                          :layout="getLayoutForPath(tab.path, index)"
-                          :track-relative-time="trackNavigatorRelativeTime"
-                          :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                          :is-split-view="true"
-                          class="navigator-page__pane"
-                          @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
-                          @update:current-dir-entry="handleCurrentDirChange"
-                        />
+                        <div class="navigator-page__pane-stack">
+                          <div
+                            v-if="isTrueDual && index === 1"
+                            class="navigator-page__bottom-tab-bar"
+                          >
+                            <TabBar
+                              teleport-target=""
+                              :compact="true"
+                              :pane-index="1"
+                            />
+                          </div>
+                          <FileBrowser
+                            :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
+                            :tab="tab"
+                            :pane-index="index"
+                            :layout="getLayoutForPath(tab.path, index)"
+                            :track-relative-time="trackNavigatorRelativeTime"
+                            :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
+                            :is-split-view="true"
+                            class="navigator-page__pane"
+                            @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
+                            @update:current-dir-entry="handleCurrentDirChange"
+                          />
+                        </div>
                       </ResizablePanel>
                       <ResizableHandle
                         v-if="index === 0"
@@ -1527,8 +1592,8 @@ onUnmounted(() => {
               <ClipboardToolbar
                 :current-path="singlePanePastePath"
                 :is-split-view="isSplitView"
-                :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
-                :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
+                :pane1-path="visiblePaneTabs[0]?.path"
+                :pane2-path="visiblePaneTabs[1]?.path"
                 @paste="handlePasteShortcut"
                 @paste-to-pane="handlePasteToPane"
               />
@@ -1616,7 +1681,7 @@ onUnmounted(() => {
           >
             <template v-if="workspacesStore.currentTabGroup && isSplitView">
               <template
-                v-for="(tab, index) in workspacesStore.currentTabGroup"
+                v-for="(tab, index) in visiblePaneTabs"
                 :key="tab.id"
               >
                 <ResizablePanel
@@ -1625,18 +1690,30 @@ onUnmounted(() => {
                   @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
                   @mousedown="handlePaneFocus(tab.id)"
                 >
-                  <FileBrowser
-                    :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                    :tab="tab"
-                    :pane-index="index"
-                    :layout="getLayoutForPath(tab.path, index)"
-                    :track-relative-time="trackNavigatorRelativeTime"
-                    :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                    :is-split-view="true"
-                    class="navigator-page__pane"
-                    @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
-                    @update:current-dir-entry="handleCurrentDirChange"
-                  />
+                  <div class="navigator-page__pane-stack">
+                    <div
+                      v-if="isTrueDual && index === 1"
+                      class="navigator-page__bottom-tab-bar"
+                    >
+                      <TabBar
+                        teleport-target=""
+                        :compact="true"
+                        :pane-index="1"
+                      />
+                    </div>
+                    <FileBrowser
+                      :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
+                      :tab="tab"
+                      :pane-index="index"
+                      :layout="getLayoutForPath(tab.path, index)"
+                      :track-relative-time="trackNavigatorRelativeTime"
+                      :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
+                      :is-split-view="true"
+                      class="navigator-page__pane"
+                      @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
+                      @update:current-dir-entry="handleCurrentDirChange"
+                    />
+                  </div>
                 </ResizablePanel>
                 <ResizableHandle
                   v-if="index === 0"
@@ -1680,8 +1757,8 @@ onUnmounted(() => {
         <ClipboardToolbar
           :current-path="singlePanePastePath"
           :is-split-view="isSplitView"
-          :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
-          :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
+          :pane1-path="visiblePaneTabs[0]?.path"
+          :pane2-path="visiblePaneTabs[1]?.path"
           @paste="handlePasteShortcut"
           @paste-to-pane="handlePasteToPane"
         />
@@ -1850,6 +1927,30 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   border-radius: var(--radius-sm);
+}
+
+.navigator-page__pane-stack {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.navigator-page__pane-stack .navigator-page__pane {
+  min-height: 0;
+  flex: 1;
+}
+
+.navigator-page__bottom-tab-bar {
+  display: flex;
+  overflow: hidden;
+  height: var(--window-toolbar-height);
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 4px;
 }
 
 .navigator-page__compact-header {

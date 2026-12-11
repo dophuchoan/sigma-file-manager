@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { useTimeoutFn, useEventListener } from '@vueuse/core';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import type { Tab } from '@/types/workspaces';
+import type { Tab, DualPaneIndex } from '@/types/workspaces';
 import type { Component } from 'vue';
 import {
   CopyPlusIcon,
@@ -49,6 +49,7 @@ interface Props {
   tabGroupIndex?: number;
   previewEnabled: boolean;
   userDirectories: UserDirectory[];
+  paneIndex?: DualPaneIndex;
 }
 
 interface Emits {
@@ -58,6 +59,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   tabGroup: () => ([]),
   tabGroupIndex: -1,
+  paneIndex: 0,
 });
 
 const emit = defineEmits<Emits>();
@@ -123,11 +125,14 @@ function handlePointerDown(event: PointerEvent) {
   startLongPressTimer();
 }
 
-const isActive = computed(() => (
-  props.tabGroup?.[0]?.id === workspacesStore.currentTabGroup?.[0]?.id
-));
+const isActive = computed(() => {
+  const paneCurrentTabGroup = props.paneIndex === 1
+    ? workspacesStore.secondaryCurrentTabGroup
+    : workspacesStore.currentTabGroup;
+  return props.tabGroup?.[0]?.id === paneCurrentTabGroup?.[0]?.id;
+});
 
-const canCloseAllDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTabs);
+const canCloseAllDuplicateTabs = computed(() => props.paneIndex === 0 && workspacesStore.hasDuplicatePathTabs);
 const dropTargetTab = computed(() => props.tabGroup.find(tab => tab.type === 'directory'));
 const isFileBrowserDragActive = computed(() => activeFileBrowserDragState.value.isActive);
 const isTabPreviewDisabled = computed(() =>
@@ -140,7 +145,7 @@ const { start: startDragHoverOpenTimer, stop: stopDragHoverOpenTimer } = useTime
     return;
   }
 
-  workspacesStore.openTabGroup(props.tabGroup);
+  workspacesStore.openTabGroup(props.tabGroup, { paneIndex: props.paneIndex });
 }, TAB_DRAG_HOVER_OPEN_DELAY, { immediate: false });
 
 function getTabDisplayName(tab: Tab | undefined): string {
@@ -187,7 +192,7 @@ function tabOnClick(tabGroup: Tab[]) {
     return;
   }
 
-  workspacesStore.openTabGroup(tabGroup);
+  workspacesStore.openTabGroup(tabGroup, { paneIndex: props.paneIndex });
 }
 
 function handleContextMenu(event: MouseEvent) {
@@ -241,7 +246,16 @@ async function duplicateTab() {
     return;
   }
 
-  await workspacesStore.openNewTabGroup(path);
+  await workspacesStore.openNewTabGroup(path, { paneIndex: props.paneIndex });
+}
+
+const canMoveToOtherPane = computed(() => (
+  (workspacesStore.currentWorkspace?.secondaryTabGroups?.length ?? 0) > 0
+  && props.tabGroup.length === 1
+));
+
+function moveToOtherPane() {
+  void workspacesStore.moveTabGroupToOtherPane(props.tabGroup, props.paneIndex);
 }
 
 function separateTabs() {
@@ -249,7 +263,7 @@ function separateTabs() {
 }
 
 function closeOtherTabs() {
-  workspacesStore.closeOtherTabGroups(props.tabGroup);
+  workspacesStore.closeOtherTabGroups(props.tabGroup, props.paneIndex);
 }
 
 function closeAllDuplicateTabs() {
@@ -259,7 +273,7 @@ function closeAllDuplicateTabs() {
 }
 
 function closeAllTabs() {
-  workspacesStore.closeAllTabGroups();
+  workspacesStore.closeAllTabGroups(props.paneIndex);
 }
 
 onBeforeUnmount(() => {
@@ -352,6 +366,16 @@ onBeforeUnmount(() => {
           <DropdownMenuShortcut v-if="shortcutsStore.getShortcutLabel('duplicateCurrentTab')">
             {{ shortcutsStore.getShortcutLabel('duplicateCurrentTab') }}
           </DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="canMoveToOtherPane"
+          @select="moveToOtherPane"
+        >
+          <UngroupIcon
+            class="tab__menu-button-icon"
+            :size="14"
+          />
+          {{ t('tabs.moveTabToOtherPane') }}
         </DropdownMenuItem>
         <DropdownMenuItem
           v-if="props.tabGroup.length > 1"

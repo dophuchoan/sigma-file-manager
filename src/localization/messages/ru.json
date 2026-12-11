@@ -99,7 +99,8 @@
     "closeAllTabs": "Закрыть все вкладки",
     "defaultTabOpened": "Открыта вкладка по умолчанию",
     "closedTabRestored": "Закрытая вкладка восстановлена",
-    "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления"
+    "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Разделённый вид",
   "splitViewModeSplit": "Разделённый",

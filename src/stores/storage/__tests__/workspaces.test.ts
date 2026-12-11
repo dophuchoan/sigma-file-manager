@@ -1148,3 +1148,137 @@ function mockDirectoryReadResponses(options?: { existingPaths?: string[] }) {
     return Promise.resolve(null);
   });
 }
+
+describe('workspaces true dual tab bars', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    invokeMock.mockReset();
+    mockDirectoryReadResponses();
+  });
+
+  function createDualWorkspace() {
+    const workspace = createWorkspace([
+      [createTab('top-1', 'C:/Top/One')],
+      [createTab('top-2', 'C:/Top/Two')],
+    ]);
+    workspace.secondaryTabGroups = [
+      [createTab('bottom-1', 'D:/Bottom/One')],
+      [createTab('bottom-2', 'D:/Bottom/Two')],
+      [createTab('bottom-3', 'D:/Bottom/Three')],
+    ];
+    workspace.secondaryCurrentTabGroupIndex = 0;
+    workspace.activePaneIndex = 0;
+    return workspace;
+  }
+
+  it('migrates v6 split groups into independent top/bottom strips', () => {
+    const workspacesStore = useWorkspacesStore();
+    const workspace = createWorkspace([
+      [createTab('top-a', 'C:/A'), createTab('bottom-a', 'D:/A')],
+      [createTab('top-b', 'C:/B'), createTab('bottom-b', 'D:/B')],
+      [createTab('top-c', 'C:/C')],
+    ]);
+    workspace.currentTabGroupIndex = 1;
+    workspacesStore.workspaces = [workspace];
+
+    workspacesStore.ensureTrueDual();
+
+    expect(workspace.tabGroups.map(group => group.map(tab => tab.id))).toEqual([
+      ['top-a'],
+      ['top-b'],
+      ['top-c'],
+    ]);
+    expect(workspace.secondaryTabGroups?.slice(0, 2).map(group => group.map(tab => tab.id))).toEqual([
+      ['bottom-a'],
+      ['bottom-b'],
+    ]);
+    // Single-tab group gets a cloned bottom tab at the same path.
+    expect(workspace.secondaryTabGroups?.[2]?.[0]?.path).toBe('C:/C');
+    expect(workspace.secondaryTabGroups?.[2]?.[0]?.id).not.toBe('top-c');
+    expect(workspace.secondaryCurrentTabGroupIndex).toBe(1);
+    expect(workspacesStore.secondaryCurrentTabGroup?.[0]?.id).toBe('bottom-b');
+
+    // Idempotent: a second call keeps both strips untouched.
+    workspacesStore.ensureTrueDual();
+    expect(workspace.secondaryTabGroups).toHaveLength(3);
+  });
+
+  it('switches tabs in one pane without touching the other pane', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const workspace = createDualWorkspace();
+    workspacesStore.workspaces = [workspace];
+
+    await workspacesStore.switchToTabGroupByIndex(2, 1);
+    expect(workspace.secondaryCurrentTabGroupIndex).toBe(2);
+    expect(workspace.currentTabGroupIndex).toBe(0);
+    expect(workspacesStore.currentTabGroup?.[0]?.id).toBe('top-1');
+    expect(workspacesStore.activePaneIndex).toBe(1);
+    expect(workspacesStore.currentTab?.id).toBe('bottom-3');
+
+    await workspacesStore.switchToTabGroupByIndex(1, 0);
+    expect(workspace.currentTabGroupIndex).toBe(1);
+    expect(workspace.secondaryCurrentTabGroupIndex).toBe(2);
+    expect(workspacesStore.activePaneIndex).toBe(0);
+  });
+
+  it('keeps MRU (Ctrl+Tab) within the active pane', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const workspace = createDualWorkspace();
+    workspacesStore.workspaces = [workspace];
+
+    await workspacesStore.switchToTabGroupByIndex(1, 1);
+    await workspacesStore.switchToTabGroupByIndex(2, 1);
+    await expect(workspacesStore.switchToPreviouslyUsedTabGroup(1)).resolves.toBe(true);
+    expect(workspacesStore.secondaryCurrentTabGroup?.[0]?.id).toBe('bottom-2');
+    expect(workspace.currentTabGroupIndex).toBe(0);
+  });
+
+  it('opens and closes tabs per pane; last bottom tab is replaced, not closed', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const workspace = createDualWorkspace();
+    workspacesStore.workspaces = [workspace];
+
+    await workspacesStore.openNewTabGroup('D:/Bottom/New', { paneIndex: 1 });
+    expect(workspace.secondaryTabGroups).toHaveLength(4);
+    expect(workspace.tabGroups).toHaveLength(2);
+    expect(workspacesStore.secondaryCurrentTabGroup?.[0]?.path).toBe('D:/Bottom/New');
+
+    const bottomGroups = [...(workspace.secondaryTabGroups ?? [])];
+
+    for (const group of bottomGroups) {
+      await workspacesStore.closeTabGroup(group, 1);
+    }
+
+    // Bottom strip always keeps one tab; top strip untouched.
+    expect(workspace.secondaryTabGroups).toHaveLength(1);
+    expect(workspace.tabGroups.map(group => group[0].id)).toEqual(['top-1', 'top-2']);
+    expect(closeWindowMock).not.toHaveBeenCalled();
+  });
+
+  it('restores a closed bottom tab back into the bottom strip', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const workspace = createDualWorkspace();
+    workspacesStore.workspaces = [workspace];
+
+    await workspacesStore.closeTabGroup(workspace.secondaryTabGroups![1], 1);
+    expect(workspace.secondaryTabGroups).toHaveLength(2);
+
+    await expect(workspacesStore.restoreLastClosedTabGroup(1)).resolves.toBe(true);
+    expect(workspace.secondaryTabGroups).toHaveLength(3);
+    expect(workspacesStore.secondaryCurrentTabGroup?.[0]?.path).toBe('D:/Bottom/Two');
+    expect(workspace.tabGroups).toHaveLength(2);
+  });
+
+  it('moves a tab to the other pane strip', async () => {
+    const workspacesStore = useWorkspacesStore();
+    const workspace = createDualWorkspace();
+    workspacesStore.workspaces = [workspace];
+
+    await expect(
+      workspacesStore.moveTabGroupToOtherPane(workspace.tabGroups[1], 0),
+    ).resolves.toBe(true);
+    expect(workspace.tabGroups.map(group => group[0].id)).toEqual(['top-1']);
+    expect(workspace.secondaryTabGroups?.map(group => group[0].id)).toContain('top-2');
+    expect(workspacesStore.secondaryCurrentTabGroup?.[0]?.id).toBe('top-2');
+  });
+});

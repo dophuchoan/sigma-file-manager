@@ -148,6 +148,15 @@ export function parseWorkspaces(workspacesValue: unknown): Workspace[] | null {
     const tabMaxIndex = Math.max(0, (currentGroup?.length ?? 1) - 1);
     const tabIndex = clampIndex(getNumber(workspaceValue.currentTabIndex, 0), tabMaxIndex);
 
+    // True-dual bottom strip: additive fields, absent in v6 data.
+    const secondaryTabGroups = parseTabGroups(workspaceValue.secondaryTabGroups);
+    const secondaryTabGroupIndex = secondaryTabGroups.length > 0
+      ? clampIndex(
+          getNumber(workspaceValue.secondaryCurrentTabGroupIndex, 0),
+          secondaryTabGroups.length - 1,
+        )
+      : 0;
+
     parsedWorkspaces.push({
       id: getNumber(workspaceValue.id, 0),
       isPrimary: getBoolean(workspaceValue.isPrimary, false),
@@ -157,6 +166,9 @@ export function parseWorkspaces(workspacesValue: unknown): Workspace[] | null {
       tabGroups,
       currentTabGroupIndex: tabGroupIndex,
       currentTabIndex: tabIndex,
+      secondaryTabGroups,
+      secondaryCurrentTabGroupIndex: secondaryTabGroupIndex,
+      activePaneIndex: getNumber(workspaceValue.activePaneIndex, 0) === 1 ? 1 : 0,
     });
   }
 

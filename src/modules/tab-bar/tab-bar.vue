@@ -21,7 +21,7 @@ import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { useHorizontalScrollFade } from '@/composables/use-horizontal-scroll-fade';
 import { getScrollLeftToRevealInFadedContainer } from '@/composables/get-scroll-left-to-reveal-in-faded-container';
-import type { Tab as TabType, TabGroup } from '@/types/workspaces';
+import type { Tab as TabType, TabGroup, DualPaneIndex } from '@/types/workspaces';
 import { PlusIcon } from '@lucide/vue';
 
 const { t } = useI18n();
@@ -29,17 +29,30 @@ const { t } = useI18n();
 const props = withDefaults(defineProps<{
   teleportTarget?: string;
   compact?: boolean;
+  // True dual: 0 = top pane strip, 1 = bottom pane strip.
+  paneIndex?: DualPaneIndex;
 }>(), {
   teleportTarget: '.window-toolbar-primary-teleport-target',
   compact: false,
+  paneIndex: 0,
 });
 
 const workspacesStore = useWorkspacesStore();
 const shortcutsStore = useShortcutsStore();
 const { userDirectories } = useUserDirectories();
 
-const tabGroupCount = computed(() => workspacesStore.currentWorkspace?.tabGroups?.length ?? 0);
-const lastTabId = computed(() => workspacesStore.currentWorkspace?.tabGroups?.at(-1)?.at(-1)?.id);
+const paneTabGroups = computed<TabGroup[]>(() => (
+  props.paneIndex === 1
+    ? (workspacesStore.currentWorkspace?.secondaryTabGroups ?? [])
+    : (workspacesStore.currentWorkspace?.tabGroups ?? [])
+));
+const paneCurrentTabGroup = computed(() => (
+  props.paneIndex === 1
+    ? workspacesStore.secondaryCurrentTabGroup
+    : workspacesStore.currentTabGroup
+));
+const tabGroupCount = computed(() => paneTabGroups.value.length);
+const lastTabId = computed(() => paneTabGroups.value.at(-1)?.at(-1)?.id);
 const teleportDisabled = computed(() => !props.teleportTarget);
 const teleportTo = computed(() => props.teleportTarget || 'body');
 const { openNewTabGroup, closeTabGroup, setTabs } = workspacesStore;
@@ -65,8 +78,8 @@ watch([tabGroupCount, lastTabId], ([newCount, newLastTabId], [previousCount, pre
 
 watch(
   [
-    () => workspacesStore.currentTabGroup?.[0]?.id,
-    () => workspacesStore.currentTabGroup?.length,
+    () => paneCurrentTabGroup.value?.[0]?.id,
+    () => paneCurrentTabGroup.value?.length,
   ],
   ([currentTabId]) => {
     if (!currentTabId) {
@@ -163,6 +176,8 @@ onBeforeUnmount(() => {
     <div
       class="tab-bar animate-sigma-ui-fade-in"
       :class="{ 'tab-bar--compact': compact }"
+      :data-pane-index="paneIndex"
+      @mousedown="workspacesStore.setActivePaneIndex(paneIndex)"
     >
       <div
         ref="scrollContainerRef"
@@ -177,10 +192,10 @@ onBeforeUnmount(() => {
           class="tab-bar__base"
         >
           <TabDraggable
-            :items="workspacesStore.currentWorkspace?.tabGroups || []"
+            :items="paneTabGroups"
             :draggable-bg-color-var="'window-toolbar-color'"
-            parent-selector=".tab-bar"
-            @set="setTabs($event as TabGroup[])"
+            :parent-selector="`.tab-bar[data-pane-index='${paneIndex}']`"
+            @set="setTabs($event as TabGroup[], paneIndex)"
             @drag-start="previewEnabled = false"
             @drag-end="previewEnabled = true"
           >
@@ -188,9 +203,10 @@ onBeforeUnmount(() => {
               <Tab
                 :tab-group="(item as TabType[])"
                 :tab-group-index="index"
+                :pane-index="paneIndex"
                 :preview-enabled="previewEnabled"
                 :user-directories="userDirectories"
-                @close-tab="closeTabGroup($event)"
+                @close-tab="closeTabGroup($event, paneIndex)"
               />
             </template>
           </TabDraggable>
@@ -203,7 +219,7 @@ onBeforeUnmount(() => {
             class="tab-bar__add-tab-button"
             variant="ghost"
             size="xs"
-            @click="openNewTabGroup()"
+            @click="openNewTabGroup(undefined, { paneIndex })"
           >
             <PlusIcon :size="14" />
           </Button>

@@ -99,7 +99,8 @@
     "closeAllTabs": "بستن همه برگه ها",
     "defaultTabOpened": "برگه پیش‌فرض باز شد",
     "closedTabRestored": "برگه بسته‌شده بازیابی شد",
-    "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد"
+    "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "filter": {
     "filter": "فیلتر",

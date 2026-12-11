@@ -99,7 +99,8 @@
     "closeAllTabs": "Tüm sekmeleri kapat",
     "defaultTabOpened": "Varsayılan sekme açıldı",
     "closedTabRestored": "Kapatılan sekme geri yüklendi",
-    "noClosedTabsToRestore": "Geri yüklenecek kapatılmış sekme yok"
+    "noClosedTabsToRestore": "Geri yüklenecek kapatılmış sekme yok",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Bölünmüş görünüm",
   "splitViewModeSplit": "Bölünmüş",

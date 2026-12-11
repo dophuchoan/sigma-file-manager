@@ -99,7 +99,8 @@
     "closeAllTabs": "すべてのタブを閉じる",
     "defaultTabOpened": "デフォルトタブが開きました",
     "closedTabRestored": "閉じたタブを復元しました",
-    "noClosedTabsToRestore": "復元できる閉じたタブはありません"
+    "noClosedTabsToRestore": "復元できる閉じたタブはありません",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "分割表示",
   "splitViewModeSplit": "分割",

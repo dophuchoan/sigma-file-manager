@@ -99,7 +99,8 @@
     "closeAllTabs": "Cerrar todas las pestañas",
     "defaultTabOpened": "Se abrió la pestaña predeterminada",
     "closedTabRestored": "Pestaña cerrada restaurada",
-    "noClosedTabsToRestore": "No hay pestañas cerradas para restaurar"
+    "noClosedTabsToRestore": "No hay pestañas cerradas para restaurar",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Vista dividida",
   "splitViewModeSplit": "Dividida",

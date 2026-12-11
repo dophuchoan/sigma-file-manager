@@ -99,7 +99,8 @@
     "closeAllTabs": "Fermer tous les onglets",
     "defaultTabOpened": "L'onglet par défaut a été ouvert",
     "closedTabRestored": "Onglet fermé restauré",
-    "noClosedTabsToRestore": "Aucun onglet fermé à restaurer"
+    "noClosedTabsToRestore": "Aucun onglet fermé à restaurer",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Vue partagée",
   "splitViewModeSplit": "Partagée",

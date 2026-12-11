@@ -99,7 +99,8 @@
     "closeAllTabs": "Alle Tabs schließen",
     "defaultTabOpened": "Standard-Tab wurde geöffnet",
     "closedTabRestored": "Geschlossener Tab wiederhergestellt",
-    "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen"
+    "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Geteilte Ansicht",
   "splitViewModeSplit": "Geteilt",

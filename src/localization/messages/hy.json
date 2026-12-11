@@ -99,7 +99,8 @@
     "closeAllTabs": "Փակել բոլոր թաբերը",
     "defaultTabOpened": "Բացվեց լռելյայն թաբը",
     "closedTabRestored": "Թաբը վերաբացվեց",
-    "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար"
+    "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Կիսված տեսք",
   "splitViewModeSplit": "Կիսել",

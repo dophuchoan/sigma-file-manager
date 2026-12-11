@@ -99,7 +99,8 @@
     "closeAllTabs": "סגור את כל הלשוניות",
     "defaultTabOpened": "נפתחה לשונית ברירת המחדל",
     "closedTabRestored": "הלשונית שנסגרה שוחזרה",
-    "noClosedTabsToRestore": "אין לשוניות סגורות לשחזור"
+    "noClosedTabsToRestore": "אין לשוניות סגורות לשחזור",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "תצוגה מפוצלת",
   "splitViewModeSplit": "מפוצל",

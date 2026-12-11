@@ -99,7 +99,8 @@
     "closeAllTabs": "关闭所有标签",
     "defaultTabOpened": "已打开默认标签页",
     "closedTabRestored": "已恢复关闭的标签页",
-    "noClosedTabsToRestore": "没有可恢复的已关闭标签页"
+    "noClosedTabsToRestore": "没有可恢复的已关闭标签页",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "分屏视图",
   "splitViewModeSplit": "分割",

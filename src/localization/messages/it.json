@@ -99,7 +99,8 @@
     "closeAllTabs": "Chiudi tutte le schede",
     "defaultTabOpened": "La scheda predefinita è stata aperta",
     "closedTabRestored": "Scheda chiusa ripristinata",
-    "noClosedTabsToRestore": "Nessuna scheda chiusa da ripristinare"
+    "noClosedTabsToRestore": "Nessuna scheda chiusa da ripristinare",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Vista divisa",
   "splitViewModeSplit": "Divisa",

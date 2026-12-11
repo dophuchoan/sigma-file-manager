@@ -99,7 +99,8 @@
     "closeAllTabs": "Fechar todas as guias",
     "defaultTabOpened": "Guia padrão foi aberta",
     "closedTabRestored": "Guia fechada restaurada",
-    "noClosedTabsToRestore": "Nenhuma guia fechada para restaurar"
+    "noClosedTabsToRestore": "Nenhuma guia fechada para restaurar",
+    "moveTabToOtherPane": "Move tab to other pane"
   },
   "splitView": "Visualização dividida",
   "splitViewModeSplit": "Dividida",
