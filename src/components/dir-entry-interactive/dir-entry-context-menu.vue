@@ -112,6 +112,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
         <slot name="quick-actions" />
       </template>
     </FileBrowserActionsMenu>
+    <slot name="extra-menu-items" />
     <FileBrowserExtensionMenuItems
       :selected-entries="props.entries"
       :menu-item-component="ContextMenuItem"

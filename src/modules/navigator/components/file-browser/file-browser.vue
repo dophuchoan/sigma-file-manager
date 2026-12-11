@@ -38,6 +38,7 @@ const props = withDefaults(defineProps<{
   trackRelativeTime?: boolean;
   isActivePane?: boolean;
   isSplitView?: boolean;
+  compactToolbar?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
 }>(), {
@@ -50,6 +51,7 @@ const props = withDefaults(defineProps<{
   trackRelativeTime: true,
   isActivePane: undefined,
   isSplitView: false,
+  compactToolbar: false,
   entryFilter: undefined,
   interceptFileOpen: false,
 });
@@ -274,6 +276,7 @@ defineExpose({
       :can-go-up="!!fb.parentPath.value"
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
       :is-split-view="props.isSplitView"
+      :compact="props.compactToolbar"
       :folder-path="folderOptionsPath"
       :layout="props.layout"
       @go-back="fb.goBack"

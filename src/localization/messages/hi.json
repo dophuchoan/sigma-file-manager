@@ -33,7 +33,8 @@
     "tagged": "टैग किए गए",
     "emptyFavorites": "कोई पसंदीदा नहीं",
     "emptyTagged": "कोई टैग किया गया आइटम नहीं",
-    "unknownTagGroup": "अज्ञात टैग"
+    "unknownTagGroup": "अज्ञात टैग",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "कोई ड्राइव नहीं मिली",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "डिफ़ॉल्ट टैब खोला गया था",
     "closedTabRestored": "बंद टैब पुनर्स्थापित किया गया",
     "noClosedTabsToRestore": "पुनर्स्थापित करने के लिए कोई बंद टैब नहीं",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "भाजित दृश्य",
   "splitViewModeSplit": "भाजित",

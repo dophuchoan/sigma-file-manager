@@ -33,7 +33,8 @@
     "tagged": "برچسب‌خورده",
     "emptyFavorites": "بدون موردعلاقه",
     "emptyTagged": "بدون آیتم برچسب‌خورده",
-    "unknownTagGroup": "برچسب ناشناخته"
+    "unknownTagGroup": "برچسب ناشناخته",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "هیچ درایوی پیدا نشد",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "برگه پیش‌فرض باز شد",
     "closedTabRestored": "برگه بسته‌شده بازیابی شد",
     "noClosedTabsToRestore": "برگه بسته‌شده‌ای برای بازیابی وجود ندارد",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "filter": {
     "filter": "فیلتر",

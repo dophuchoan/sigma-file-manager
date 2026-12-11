@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTimeoutFn, useEventListener } from '@vueuse/core';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -14,6 +14,7 @@ import type { Component } from 'vue';
 import {
   CopyPlusIcon,
   FolderIcon,
+  PencilIcon,
   HardDriveIcon,
   Layers,
   SearchIcon,
@@ -43,6 +44,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useShortcutsStore, type ShortcutId } from '@/stores/runtime/shortcuts';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
+import { resolveAliasDisplayName } from '@/utils/alias';
 
 interface Props {
   tabGroup: Tab[];
@@ -78,6 +80,9 @@ const LONG_PRESS_MOVE_THRESHOLD = 10;
 const TAB_DRAG_HOVER_OPEN_DELAY = 500;
 
 const tabRef = ref<HTMLElement | null>(null);
+const isEditingAlias = ref(false);
+const aliasDraft = ref('');
+const aliasInputRef = ref<HTMLInputElement | null>(null);
 const isDropdownOpen = ref(false);
 const isLongPressing = ref(false);
 const isPressing = ref(false);
@@ -136,7 +141,8 @@ const canCloseAllDuplicateTabs = computed(() => props.paneIndex === 0 && workspa
 const dropTargetTab = computed(() => props.tabGroup.find(tab => tab.type === 'directory'));
 const isFileBrowserDragActive = computed(() => activeFileBrowserDragState.value.isActive);
 const isTabPreviewDisabled = computed(() =>
-  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value,
+  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value
+  || isEditingAlias.value,
 );
 const canDropOnTab = computed(() => isFileBrowserDragActive.value && !!dropTargetTab.value?.path);
 
@@ -148,12 +154,51 @@ const { start: startDragHoverOpenTimer, stop: stopDragHoverOpenTimer } = useTime
   workspacesStore.openTabGroup(props.tabGroup, { paneIndex: props.paneIndex });
 }, TAB_DRAG_HOVER_OPEN_DELAY, { immediate: false });
 
-function getTabDisplayName(tab: Tab | undefined): string {
+function getTabFolderName(tab: Tab | undefined): string {
   if (!tab) {
     return '';
   }
 
   return getPathDisplayName(tab.path, t) || getPathDisplayName(tab.name, t) || tab.name || tab.path;
+}
+
+// OneCommander tab alias wins over the folder name and is kept while
+// the tab navigates; tooltip still shows the real folder + path.
+function getTabDisplayName(tab: Tab | undefined): string {
+  return resolveAliasDisplayName(tab?.alias, getTabFolderName(tab));
+}
+
+async function startAliasEdit() {
+  const tab = props.tabGroup[0];
+
+  if (!tab) {
+    return;
+  }
+
+  aliasDraft.value = tab.alias ?? getTabFolderName(tab);
+  isEditingAlias.value = true;
+  await nextTick();
+  aliasInputRef.value?.focus();
+  aliasInputRef.value?.select();
+}
+
+function commitAliasEdit() {
+  if (!isEditingAlias.value) {
+    return;
+  }
+
+  isEditingAlias.value = false;
+  const tab = props.tabGroup[0];
+
+  if (tab) {
+    // Empty (or the folder name itself) clears the alias.
+    const draft = aliasDraft.value.trim();
+    workspacesStore.setTabAlias(tab, draft === getTabFolderName(tab) ? '' : draft);
+  }
+}
+
+function cancelAliasEdit() {
+  isEditingAlias.value = false;
 }
 
 function getTabIcon(tab: Tab): Component {
@@ -333,7 +378,22 @@ onBeforeUnmount(() => {
                   :size="14"
                   class="tab__icon"
                 />
-                <span class="tab__title">
+                <input
+                  v-if="isEditingAlias && index === 0"
+                  ref="aliasInputRef"
+                  v-model="aliasDraft"
+                  class="tab__alias-input"
+                  type="text"
+                  @click.stop
+                  @mousedown.stop
+                  @keydown.enter.prevent="commitAliasEdit"
+                  @keydown.esc.prevent="cancelAliasEdit"
+                  @blur="commitAliasEdit"
+                >
+                <span
+                  v-else
+                  class="tab__title"
+                >
                   {{ getTabDisplayName(tab) }}
                 </span>
               </div>
@@ -354,6 +414,13 @@ onBeforeUnmount(() => {
         align="start"
         class="tab__dropdown-menu"
       >
+        <DropdownMenuItem @select="startAliasEdit">
+          <PencilIcon
+            class="tab__menu-button-icon"
+            :size="14"
+          />
+          {{ t('tabs.changeAlias') }}
+        </DropdownMenuItem>
         <DropdownMenuItem
           class="tab__menu-item-with-shortcut"
           @select="duplicateTab"
@@ -423,6 +490,12 @@ onBeforeUnmount(() => {
           >
             <div class="tab__tooltip-title">
               {{ getTabDisplayName(tab) }}
+            </div>
+            <div
+              v-if="tab.alias"
+              class="tab__tooltip-subtitle"
+            >
+              {{ getTabFolderName(tab) }}
             </div>
             <div class="tab__tooltip-subtitle">
               {{ getPathDisplayValue(tab.path) }}
@@ -553,6 +626,18 @@ onBeforeUnmount(() => {
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tab__alias-input {
+  width: 100%;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid hsl(var(--primary) / 60%);
+  border-radius: var(--radius-sm);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 12px;
+  outline: none;
 }
 
 .tab__close-button {

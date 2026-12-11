@@ -81,10 +81,18 @@ defineProps<{
 </template>
 
 <style scoped>
+/* Clear boundary frame per section (Drives/Favorites/Tagged card):
+   visible border + subtle tint, readable on dark background-image
+   themes and light themes alike. */
+
 .quick-access-panel__section {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-sm);
+  padding: 2px;
+  border: 1px solid hsl(var(--foreground) / 18%);
+  border-radius: var(--radius-md);
+  background-color: hsl(var(--foreground) / 4%);
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / 6%);
 }
 
 .quick-access-panel__section-header {
@@ -179,8 +187,8 @@ defineProps<{
 }
 
 .quick-access-panel__section-content {
-  padding-bottom: 4px;
-  padding-inline-start: 20px;
+  padding-bottom: 2px;
+  padding-inline: 6px 2px;
 }
 
 .quick-access-panel__section-content[data-state] {

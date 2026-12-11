@@ -33,7 +33,8 @@
     "tagged": "已标记",
     "emptyFavorites": "无收藏",
     "emptyTagged": "无已标记项目",
-    "unknownTagGroup": "未知标签"
+    "unknownTagGroup": "未知标签",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "未找到驱动器",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "已打开默认标签页",
     "closedTabRestored": "已恢复关闭的标签页",
     "noClosedTabsToRestore": "没有可恢复的已关闭标签页",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "分屏视图",
   "splitViewModeSplit": "分割",

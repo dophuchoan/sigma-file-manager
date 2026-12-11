@@ -33,7 +33,8 @@
     "tagged": "Թեգված",
     "emptyFavorites": "Սիրված բան չկա",
     "emptyTagged": "Թեգված բան չկա",
-    "unknownTagGroup": "Անհայտ թեգ"
+    "unknownTagGroup": "Անհայտ թեգ",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "Սկավառակ չգտնվեց",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "Բացվեց լռելյայն թաբը",
     "closedTabRestored": "Թաբը վերաբացվեց",
     "noClosedTabsToRestore": "Փակված թաբ չկա վերաբացելու համար",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "Կիսված տեսք",
   "splitViewModeSplit": "Կիսել",

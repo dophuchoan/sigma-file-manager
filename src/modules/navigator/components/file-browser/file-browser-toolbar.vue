@@ -22,10 +22,15 @@ withDefaults(defineProps<{
   folderPath?: string;
   layout?: 'list' | 'grid' | 'columns';
   isSplitView?: boolean;
+  // True dual (OneCommander arrangement): no breadcrumb address bar,
+  // just a slim nav/actions row. Path stays in column headers, the
+  // toolbar tooltip, and the Ctrl+L address editor dialog.
+  compact?: boolean;
 }>(), {
   folderPath: '',
   layout: undefined,
   isSplitView: false,
+  compact: false,
 });
 
 const emit = defineEmits<{
@@ -53,7 +58,11 @@ function handleAddressBarNavigate(path: string) {
 </script>
 
 <template>
-  <div class="file-browser-toolbar">
+  <div
+    class="file-browser-toolbar"
+    :class="{ 'file-browser-toolbar--compact': compact }"
+    :title="compact ? pathInput : undefined"
+  >
     <div
       class="file-browser-toolbar__layout"
       :class="{ 'file-browser-toolbar__layout--split-view': isSplitView }"
@@ -72,7 +81,12 @@ function handleAddressBarNavigate(path: string) {
         @create-new-file="emit('createNewFile')"
       />
 
+      <div
+        v-if="compact"
+        class="file-browser-toolbar__spacer"
+      />
       <FileBrowserToolbarAddressBar
+        v-else
         class="file-browser-toolbar__address-bar"
         :current-path="pathInput"
         @navigate="handleAddressBarNavigate"
@@ -123,6 +137,23 @@ function handleAddressBarNavigate(path: string) {
 .file-browser-toolbar__address-bar {
   min-width: 0;
   flex: 1;
+}
+
+.file-browser-toolbar__spacer {
+  min-width: 0;
+  flex: 1;
+}
+
+/* Slim OneCommander-style row in true dual: 32px, no address bar. */
+.file-browser-toolbar--compact .file-browser-toolbar__layout {
+  height: 32px;
+  padding: 0 6px;
+  gap: 6px;
+}
+
+.file-browser-toolbar--compact :deep(.file-browser-toolbar-nav-buttons__button) {
+  width: 28px;
+  height: 28px;
 }
 
 .file-browser-toolbar__actions {

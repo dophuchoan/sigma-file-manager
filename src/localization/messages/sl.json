@@ -33,7 +33,8 @@
     "tagged": "Označeno",
     "emptyFavorites": "Ni priljubljenih",
     "emptyTagged": "Ni označenih predmetov",
-    "unknownTagGroup": "Neznana oznaka"
+    "unknownTagGroup": "Neznana oznaka",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "Ni najdenih pogonov",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "Privzeti zavihek je bil odprt",
     "closedTabRestored": "Zaprt zavihek je bil obnovljen",
     "noClosedTabsToRestore": "Ni zaprtih zavihkov za obnovitev",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "Razdeljen pogled",
   "splitViewModeSplit": "Razdeljen",

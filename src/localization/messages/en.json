@@ -30,6 +30,7 @@
   "quickAccess": {
     "title": "Quick access",
     "favorites": "Favorites",
+    "changeAlias": "Change alias",
     "tagged": "Tagged",
     "emptyFavorites": "No favorites",
     "emptyTagged": "No tagged items",
@@ -92,6 +93,7 @@
   },
   "tabs": {
     "newTab": "New tab",
+    "changeAlias": "Change alias",
     "duplicateTab": "Duplicate tab",
     "moveTabToOtherPane": "Move tab to other pane",
     "separateTabs": "Separate tabs",

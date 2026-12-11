@@ -159,6 +159,8 @@ function getFavoriteEntryProps(item: FavoriteItem) {
     path: item.path,
     isFile,
     isCurrentDirectoryContext: isCurrentDirectoryItem(item.path, isFile),
+    alias: item.alias,
+    aliasEditable: true,
   };
 }
 
@@ -230,6 +232,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                   <QuickAccessEntry
                     v-bind="getFavoriteEntryProps(item)"
                     @open="openFavoriteItem(item)"
+                    @change-alias="userStatsStore.setFavoriteAlias(item.path, $event)"
                   />
                 </template>
               </SortableList>
@@ -341,15 +344,15 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
 .quick-access-list__content {
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: 6px;
   padding-top: 0;
-  gap: 4px;
+  gap: 6px;
 }
 
 .quick-access-list__sections :deep(.sortable-list__items) {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .quick-access-list__tag-group {

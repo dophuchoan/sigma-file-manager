@@ -33,6 +33,7 @@ import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
 import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
+import { normalizeAlias } from '@/utils/alias';
 
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
@@ -196,6 +197,27 @@ export const useUserStatsStore = defineStore('userStats', () => {
       userStats.value.favorites.splice(favoriteIndex, 1);
       await saveStats();
     }
+  }
+
+  // OneCommander Change alias for a favorite: display name only, the
+  // real folder is never renamed; empty clears back to the folder name.
+  async function setFavoriteAlias(path: string, alias: string) {
+    const favorite = userStats.value.favorites.find(item => item.path === path);
+
+    if (!favorite) {
+      return;
+    }
+
+    const normalized = normalizeAlias(alias);
+
+    if (normalized) {
+      favorite.alias = normalized;
+    }
+    else {
+      delete favorite.alias;
+    }
+
+    await saveStats();
   }
 
   async function toggleFavorite(path: string): Promise<boolean> {
@@ -698,6 +720,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     addToFavorites,
     removeFromFavorites,
     toggleFavorite,
+    setFavoriteAlias,
     getItemTags,
     addTagToItem,
     removeTagFromItem,

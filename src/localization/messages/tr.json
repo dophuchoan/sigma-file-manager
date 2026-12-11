@@ -33,7 +33,8 @@
     "tagged": "Etiketli",
     "emptyFavorites": "Favori yok",
     "emptyTagged": "Etiketli öğe yok",
-    "unknownTagGroup": "Bilinmeyen etiket"
+    "unknownTagGroup": "Bilinmeyen etiket",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "Sürücü bulunamadı",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "Varsayılan sekme açıldı",
     "closedTabRestored": "Kapatılan sekme geri yüklendi",
     "noClosedTabsToRestore": "Geri yüklenecek kapatılmış sekme yok",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "Bölünmüş görünüm",
   "splitViewModeSplit": "Bölünmüş",

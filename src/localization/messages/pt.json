@@ -33,7 +33,8 @@
     "tagged": "Marcados",
     "emptyFavorites": "Sem favoritos",
     "emptyTagged": "Sem itens marcados",
-    "unknownTagGroup": "Etiqueta desconhecida"
+    "unknownTagGroup": "Etiqueta desconhecida",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "Nenhuma unidade encontrada",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "Guia padrão foi aberta",
     "closedTabRestored": "Guia fechada restaurada",
     "noClosedTabsToRestore": "Nenhuma guia fechada para restaurar",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "Visualização dividida",
   "splitViewModeSplit": "Dividida",

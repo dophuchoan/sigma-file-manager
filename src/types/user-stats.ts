@@ -18,6 +18,9 @@ export interface TaggedItem {
 export interface FavoriteItem {
   path: string;
   addedAt: number;
+  // Display-only alias (OneCommander Change alias); never renames the
+  // real folder. Additive field; empty/absent = folder name.
+  alias?: string;
 }
 
 export interface HistoryItem {

@@ -30,6 +30,7 @@
   "quickAccess": {
     "title": "Truy cập nhanh",
     "favorites": "Yêu thích",
+    "changeAlias": "Đổi alias",
     "tagged": "Đã gắn thẻ",
     "emptyFavorites": "Chưa có mục yêu thích",
     "emptyTagged": "Chưa có mục được gắn thẻ",
@@ -92,6 +93,7 @@
   },
   "tabs": {
     "newTab": "Thẻ mới",
+    "changeAlias": "Đổi alias",
     "duplicateTab": "Nhân bản thẻ",
     "moveTabToOtherPane": "Chuyển thẻ sang pane kia",
     "separateTabs": "Tách thẻ",

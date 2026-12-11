@@ -87,7 +87,7 @@ export const COLUMN_ANCESTOR_WIDTH = 164;
 export const COLUMN_ANCESTOR_MIN_WIDTH = 140;
 
 /** Width of a collapsed older-ancestor strip (vertical label, click to go). */
-export const COLUMN_COLLAPSED_WIDTH = 52;
+export const COLUMN_COLLAPSED_WIDTH = 34;
 
 /**
  * Fixed width of the current (destination) column. It does not flex with
@@ -135,7 +135,7 @@ export interface ColumnLayoutItem {
  *    {@link COLUMN_MIN_FULL_ANCESTORS} ancestors collapse.
  *
  * Examples on a 1400px pane: depth 2 -> [880, 520], depth 4 ->
- * [293, 293, 294, 520], depth 7 -> [52, 52, 194, 194, 194, 194, 520].
+ * [293, 293, 294, 520], depth 7 -> [34, 34, 203, 203, 203, 203, 520].
  *
  * `containerWidth` <= 0 means "not measured yet": assume the nearest three
  * ancestors full at the default width and let the first ResizeObserver

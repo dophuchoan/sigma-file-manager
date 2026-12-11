@@ -29,6 +29,10 @@ export type DualPaneIndex = 0 | 1;
 export type Tab = {
   id: string;
   name: string;
+  // OneCommander-style tab alias: display name only, never renames the
+  // folder. Additive field; older builds ignore it. Kept while the tab
+  // navigates to other folders; empty/absent = current folder name.
+  alias?: string;
   path: string;
   type: 'directory' | 'file' | 'search';
   paneWidth: number;

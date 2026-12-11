@@ -54,6 +54,38 @@ describe('parseWorkspaces true dual compatibility', () => {
     expect(parsed?.[0]?.activePaneIndex).toBe(1);
   });
 
+  it('keeps a tab alias and drops an empty one', () => {
+    const parsed = parseWorkspaces([{
+      id: 0,
+      isPrimary: true,
+      isCurrent: true,
+      name: 'primary',
+      actions: [],
+      tabGroups: [
+        [{
+          ...tab('top-1', 'D:/ONYX'),
+          alias: '  Work  ',
+        }],
+        [{
+          ...tab('top-2', 'D:/TLV'),
+          alias: '   ',
+        }],
+      ],
+      currentTabGroupIndex: 0,
+      currentTabIndex: 0,
+      secondaryTabGroups: [[{
+        ...tab('bottom-1', 'D:/Sigma'),
+        alias: 'Sigma',
+      }]],
+      secondaryCurrentTabGroupIndex: 0,
+      activePaneIndex: 0,
+    }]);
+
+    expect(parsed?.[0]?.tabGroups[0]?.[0]?.alias).toBe('Work');
+    expect(parsed?.[0]?.tabGroups[1]?.[0]?.alias).toBeUndefined();
+    expect(parsed?.[0]?.secondaryTabGroups?.[0]?.[0]?.alias).toBe('Sigma');
+  });
+
   it('keeps schema version 1 so v6 can still read v7 files', () => {
     expect(WORKSPACES_SCHEMA_VERSION).toBe(1);
   });

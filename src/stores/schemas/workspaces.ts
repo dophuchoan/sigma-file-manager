@@ -43,10 +43,12 @@ function parseTab(tabValue: unknown): Tab | null {
 
   const tabId = getString(tabValue.id, uniqueId());
   const tabName = getString(tabValue.name, '');
+  const tabAlias = getString(tabValue.alias, '').trim();
 
   return {
     id: tabId,
     name: tabName || tabPath,
+    ...(tabAlias ? { alias: tabAlias } : {}),
     path: tabPath,
     type: parseTabType(tabValue.type),
     paneWidth: getNumber(tabValue.paneWidth, 100),

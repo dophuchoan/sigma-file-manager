@@ -33,7 +33,8 @@
     "tagged": "Markiert",
     "emptyFavorites": "Keine Favoriten",
     "emptyTagged": "Keine markierten Elemente",
-    "unknownTagGroup": "Unbekanntes Tag"
+    "unknownTagGroup": "Unbekanntes Tag",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "Keine Laufwerke gefunden",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "Standard-Tab wurde geöffnet",
     "closedTabRestored": "Geschlossener Tab wiederhergestellt",
     "noClosedTabsToRestore": "Keine geschlossenen Tabs zum Wiederherstellen",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "Geteilte Ansicht",
   "splitViewModeSplit": "Geteilt",

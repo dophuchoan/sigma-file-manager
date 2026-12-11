@@ -1543,6 +1543,7 @@ onUnmounted(() => {
                             :track-relative-time="trackNavigatorRelativeTime"
                             :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
                             :is-split-view="true"
+                            :compact-toolbar="isTrueDual"
                             class="navigator-page__pane"
                             @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
                             @update:current-dir-entry="handleCurrentDirChange"
@@ -1708,6 +1709,7 @@ onUnmounted(() => {
                       :track-relative-time="trackNavigatorRelativeTime"
                       :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
                       :is-split-view="true"
+                      :compact-toolbar="isTrueDual"
                       class="navigator-page__pane"
                       @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
                       @update:current-dir-entry="handleCurrentDirChange"
@@ -1807,12 +1809,36 @@ onUnmounted(() => {
    actions, window controls) stays on top unchanged. */
 
 .navigator-page--true-dual {
+  /* Slim top area: content starts 36px from the window top instead of
+     below the full 48px window toolbar; the toolbar overlay (window
+     controls + drag, tab-bar excluded from drag) stays on top. */
+  --dual-top-offset: 36px;
+
   height: 100vh;
   margin-top: calc(-1 * var(--window-toolbar-height));
 }
 
 .navigator-page--true-dual .navigator-page__workspace {
-  padding-top: var(--window-toolbar-height);
+  --navigator-workspace-gap: 4px;
+
+  padding-top: var(--dual-top-offset);
+}
+
+.navigator-page--true-dual .navigator-page__panes {
+  gap: 4px;
+}
+
+.navigator-page--true-dual .navigator-page__pane-tab-bar {
+  height: 34px;
+  padding: 0 4px;
+}
+
+.navigator-page--true-dual .navigator-page__pane-tab-bar :deep(.tab-bar--compact) {
+  height: 34px;
+}
+
+.navigator-page--true-dual .navigator-page__pane-tab-bar :deep(.tab-bar__base) {
+  height: 32px;
 }
 
 /* Quick access column itself reaches the window top; only its content
@@ -1820,12 +1846,12 @@ onUnmounted(() => {
 
 .navigator-page--true-dual :deep(.navigation-panel-frame__column),
 .navigator-page--true-dual :deep(.navigation-panel-frame__handle) {
-  height: calc(100% + var(--window-toolbar-height));
-  margin-top: calc(-1 * var(--window-toolbar-height));
+  height: calc(100% + var(--dual-top-offset));
+  margin-top: calc(-1 * var(--dual-top-offset));
 }
 
 .navigator-page--true-dual :deep(.navigation-panel) {
-  padding-top: var(--window-toolbar-height);
+  padding-top: var(--dual-top-offset);
 }
 
 .navigator-page__main {

@@ -33,7 +33,8 @@
     "tagged": "מתויגים",
     "emptyFavorites": "אין מועדפים",
     "emptyTagged": "אין פריטים מתויגים",
-    "unknownTagGroup": "תגית לא ידועה"
+    "unknownTagGroup": "תגית לא ידועה",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "לא נמצאו כוננים",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "נפתחה לשונית ברירת המחדל",
     "closedTabRestored": "הלשונית שנסגרה שוחזרה",
     "noClosedTabsToRestore": "אין לשוניות סגורות לשחזור",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "תצוגה מפוצלת",
   "splitViewModeSplit": "מפוצל",

@@ -34,6 +34,7 @@ import {
   resolveDefaultDirectoryPath,
 } from '@/utils/resolve-default-directory';
 import uniqueId from '@/utils/unique-id';
+import { normalizeAlias } from '@/utils/alias';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Workspace, Tab, TabGroup, DualPaneIndex } from '@/types/workspaces';
@@ -903,6 +904,20 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tab.filterQuery = filterQuery;
   }
 
+  // OneCommander Change alias: display name only, kept while the tab
+  // navigates; empty clears it back to the current folder name. The
+  // persisted-workspaces watcher saves it (additive, v6-safe).
+  function setTabAlias(tab: Tab, alias: string) {
+    const normalized = normalizeAlias(alias);
+
+    if (normalized) {
+      tab.alias = normalized;
+    }
+    else {
+      delete tab.alias;
+    }
+  }
+
   function setCurrentTabGroupIndex(
     newTabGroupGroupIndex: number,
     paneIndex: DualPaneIndex = 0,
@@ -1355,6 +1370,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
         type: tab.type,
         paneWidth: tab.paneWidth,
         filterQuery: tab.filterQuery,
+        ...(tab.alias?.trim() ? { alias: tab.alias.trim() } : {}),
       })),
     );
   }
@@ -1524,6 +1540,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     ensureSplitView,
     separateTabGroup,
     setTabFilterQuery,
+    setTabAlias,
     setPendingLaunchReveal,
     clearPendingLaunchReveal,
     lastRenamedPath,

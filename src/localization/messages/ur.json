@@ -33,7 +33,8 @@
     "tagged": "ٹیگ والے",
     "emptyFavorites": "کوئی پسندیدہ نہیں",
     "emptyTagged": "کوئی ٹیگ والی شے نہیں",
-    "unknownTagGroup": "نامعلوم ٹیگ"
+    "unknownTagGroup": "نامعلوم ٹیگ",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "کوئی ڈرائیو نہیں ملی",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "ڈیفالٹ ٹیب کھولا گیا",
     "closedTabRestored": "بند ٹیب بحال کر دیا گیا",
     "noClosedTabsToRestore": "بحال کرنے کے لیے کوئی بند ٹیب نہیں",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "تقسیم شدہ منظر",
   "splitViewModeSplit": "تقسیم شدہ",

@@ -160,7 +160,7 @@ describe('resolveColumnLayout', () => {
     expect(resolveColumnLayout(2, 1400).map(item => item.width)).toEqual([880, 520]);
     expect(resolveColumnLayout(4, 1400).map(item => item.width)).toEqual([293, 293, 294, 520]);
     expect(resolveColumnLayout(7, 1400).map(item => item.width))
-      .toEqual([52, 52, 194, 194, 194, 194, 520]);
+      .toEqual([34, 34, 203, 203, 203, 203, 520]);
 
     for (const depth of [2, 3, 4, 5, 6, 7, 10]) {
       expect(resolveColumnLayout(depth, 1400).at(-1)?.width).toBe(COLUMN_CURRENT_WIDTH);
@@ -194,7 +194,7 @@ describe('resolveColumnLayout', () => {
     expect(layout.filter(item => item.state === 'ancestor')).toHaveLength(2);
     expect(layout.at(-1)).toEqual({
       state: 'current',
-      width: 412,
+      width: 484,
     });
     expect(totalWidth(7, 900)).toBeLessThanOrEqual(900);
   });

@@ -4,31 +4,70 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { PencilIcon } from '@lucide/vue';
 import QuickAccessItemIcon from './quick-access-item-icon.vue';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { ContextMenuItem } from '@/components/ui/context-menu';
+import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
+import { resolveAliasDisplayName } from '@/utils/alias';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   path: string;
   isFile: boolean;
   isCurrentDirectoryContext: boolean;
-}>();
+  // OneCommander favorite alias (display only). Only favorites pass
+  // aliasEditable; tagged entries keep the folder name.
+  alias?: string;
+  aliasEditable?: boolean;
+}>(), {
+  alias: undefined,
+  aliasEditable: false,
+});
 
 const emit = defineEmits<{
-  open: [];
+  'open': [];
+  'change-alias': [alias: string];
 }>();
 
 const { t } = useI18n();
 
-const itemName = computed(() => {
+const folderName = computed(() => {
   if (!props.path) {
     return '';
   }
 
   return getPathDisplayName(props.path, t) || props.path;
 });
+
+const itemName = computed(() => resolveAliasDisplayName(props.alias, folderName.value));
+
+const isEditingAlias = ref(false);
+const aliasDraft = ref('');
+const aliasInputRef = ref<HTMLInputElement | null>(null);
+
+async function startAliasEdit() {
+  aliasDraft.value = props.alias ?? folderName.value;
+  isEditingAlias.value = true;
+  await nextTick();
+  aliasInputRef.value?.focus();
+  aliasInputRef.value?.select();
+}
+
+function commitAliasEdit() {
+  if (!isEditingAlias.value) {
+    return;
+  }
+
+  isEditingAlias.value = false;
+  const draft = aliasDraft.value.trim();
+  emit('change-alias', draft === folderName.value ? '' : draft);
+}
+
+function cancelAliasEdit() {
+  isEditingAlias.value = false;
+}
 </script>
 
 <template>
@@ -41,6 +80,7 @@ const itemName = computed(() => {
       class="quick-access-panel__item"
       role="button"
       tabindex="0"
+      :title="props.alias ? `${folderName} — ${getPathDisplayValue(props.path)}` : undefined"
       @click="emit('open')"
       @keydown.enter.prevent="emit('open')"
       @keydown.space.prevent="emit('open')"
@@ -50,8 +90,33 @@ const itemName = computed(() => {
         :is-file="props.isFile"
         :size="14"
       />
-      <span class="quick-access-panel__item-name">{{ itemName }}</span>
+      <input
+        v-if="isEditingAlias"
+        ref="aliasInputRef"
+        v-model="aliasDraft"
+        class="quick-access-panel__alias-input"
+        type="text"
+        @click.stop
+        @mousedown.stop
+        @keydown.enter.prevent="commitAliasEdit"
+        @keydown.esc.prevent="cancelAliasEdit"
+        @keydown.space.stop
+        @blur="commitAliasEdit"
+      >
+      <span
+        v-else
+        class="quick-access-panel__item-name"
+      >{{ itemName }}</span>
     </div>
+    <template
+      v-if="props.aliasEditable"
+      #extra-menu-items
+    >
+      <ContextMenuItem @select="startAliasEdit">
+        <PencilIcon :size="14" />
+        {{ t('quickAccess.changeAlias') }}
+      </ContextMenuItem>
+    </template>
   </DirEntryInteractive>
 </template>
 
@@ -73,6 +138,19 @@ const itemName = computed(() => {
 
 .quick-access-panel__item:hover {
   background-color: hsl(var(--foreground) / 5%);
+}
+
+.quick-access-panel__alias-input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  padding: 1px 4px;
+  border: 1px solid hsl(var(--primary) / 60%);
+  border-radius: var(--radius-sm);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 0.8125rem;
+  outline: none;
 }
 
 .quick-access-panel__item-name {

@@ -33,7 +33,8 @@
     "tagged": "С метками",
     "emptyFavorites": "Нет избранного",
     "emptyTagged": "Нет элементов с метками",
-    "unknownTagGroup": "Неизвестная метка"
+    "unknownTagGroup": "Неизвестная метка",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "Диски не найдены",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "Открыта вкладка по умолчанию",
     "closedTabRestored": "Закрытая вкладка восстановлена",
     "noClosedTabsToRestore": "Нет закрытых вкладок для восстановления",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "Разделённый вид",
   "splitViewModeSplit": "Разделённый",

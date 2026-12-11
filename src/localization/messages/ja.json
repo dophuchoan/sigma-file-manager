@@ -33,7 +33,8 @@
     "tagged": "タグ付き",
     "emptyFavorites": "お気に入りなし",
     "emptyTagged": "タグ付きアイテムなし",
-    "unknownTagGroup": "不明なタグ"
+    "unknownTagGroup": "不明なタグ",
+    "changeAlias": "Change alias"
   },
   "placeholders": {
     "noDrivesFound": "ドライブが見つかりません",
@@ -100,7 +101,8 @@
     "defaultTabOpened": "デフォルトタブが開きました",
     "closedTabRestored": "閉じたタブを復元しました",
     "noClosedTabsToRestore": "復元できる閉じたタブはありません",
-    "moveTabToOtherPane": "Move tab to other pane"
+    "moveTabToOtherPane": "Move tab to other pane",
+    "changeAlias": "Change alias"
   },
   "splitView": "分割表示",
   "splitViewModeSplit": "分割",

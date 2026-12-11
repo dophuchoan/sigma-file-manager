@@ -240,6 +240,12 @@ function handleNewItemCancel() {
       >
         <slot name="quick-actions" />
       </template>
+      <template
+        v-if="$slots['extra-menu-items']"
+        #extra-menu-items
+      >
+        <slot name="extra-menu-items" />
+      </template>
     </DirEntryContextMenu>
   </ContextMenu>
 
