@@ -20,7 +20,7 @@ interface MenuNavigatorState {
   layout: {
     type: {
       title: string;
-      name: 'list' | 'grid';
+      name: 'list' | 'grid' | 'columns';
     };
   };
   listSortColumn: string;

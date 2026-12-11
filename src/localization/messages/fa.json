@@ -1421,5 +1421,7 @@
     "partial": "شمارش ناقص",
     "unreadable": "قابل خواندن نیست",
     "skipped": "برخی موارد قابل خواندن نیستند"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

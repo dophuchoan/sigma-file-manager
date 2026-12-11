@@ -1421,5 +1421,7 @@
     "partial": "आंशिक गिनती",
     "unreadable": "पढ़ा नहीं जा सकता",
     "skipped": "कुछ आइटम पढ़े नहीं जा सकते"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

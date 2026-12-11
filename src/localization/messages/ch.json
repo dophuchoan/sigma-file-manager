@@ -1421,5 +1421,7 @@
     "partial": "部分统计",
     "unreadable": "无法读取",
     "skipped": "部分项目无法读取"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

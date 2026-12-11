@@ -29,7 +29,7 @@ import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dia
 const props = withDefaults(defineProps<{
   tab?: Tab;
   paneIndex?: number;
-  layout?: 'list' | 'grid';
+  layout?: 'list' | 'grid' | 'columns';
   externalEntries?: DirEntry[];
   basePath?: string;
   hideToolbar?: boolean;
@@ -203,6 +203,8 @@ provideFileBrowserContext({
   openOpenWithDialog: fb.openOpenWithDialog,
   openNewItemDialog: fb.openNewItemDialog,
   navigateToHome: fb.navigateToHome,
+  navigateToPath: fb.navigateToPath,
+  openFile: fb.openFile,
   refresh: fb.refresh,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   entryDescription: props.entryDescription,

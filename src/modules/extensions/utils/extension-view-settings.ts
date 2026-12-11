@@ -28,6 +28,7 @@ const EXTENSION_VIEW_LAYOUTS: readonly ExtensionViewLayout[] = [
   'compact-list',
   'list',
   'grid',
+  'columns',
 ];
 
 const EXTENSION_VIEW_SORT_DIRECTIONS: readonly ExtensionViewSortDirection[] = [
@@ -72,6 +73,7 @@ export function toNavigatorLayoutType(mode: ExtensionViewLayout): NavigatorLayou
     'compact-list': 'compactListLayout',
     'list': 'listLayout',
     'grid': 'gridLayout',
+    'columns': 'columnsLayout',
   } as const;
 
   return {

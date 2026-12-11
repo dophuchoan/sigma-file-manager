@@ -201,6 +201,26 @@ describe('resolve navigator folder settings', () => {
     expect(resolved.grouping).toBe('kind');
   });
 
+  it('resolves the columns layout from folder and global settings', () => {
+    const folderNavigator = createNavigator({
+      folderSettings: {
+        'C:/Users/aleks/Documents': createFolderSettings({ layout: 'columns' }),
+      },
+    });
+
+    expect(resolveNavigatorFolderSettings(folderNavigator, 'C:/Users/aleks/Documents').layout)
+      .toBe('columns');
+
+    const globalNavigator = createNavigator();
+    globalNavigator.layout.type = {
+      title: 'columnsLayout',
+      name: 'columns',
+    };
+
+    expect(resolveNavigatorFolderSettings(globalNavigator, 'C:/Users/aleks').layout)
+      .toBe('columns');
+  });
+
   it('canonicalizes slashes and trailing slashes when looking up a path', () => {
     const folderSettings = createFolderSettings({ layout: 'grid' });
     const navigator = createNavigator({

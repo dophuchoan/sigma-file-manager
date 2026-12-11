@@ -8,7 +8,7 @@ import type { Tab } from '@/types/workspaces';
 export interface FileBrowserProps {
   tab?: Tab;
   paneIndex?: number;
-  layout?: 'list' | 'grid';
+  layout?: 'list' | 'grid' | 'columns';
 }
 
 export interface FileBrowserEmits {

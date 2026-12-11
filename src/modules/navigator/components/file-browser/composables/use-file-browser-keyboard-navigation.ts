@@ -15,7 +15,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   selectedEntries: Ref<DirEntry[]>;
   lastSelectedEntry: Ref<DirEntry | null>;
   focusedEntry: Ref<DirEntry | null>;
-  layout: () => 'list' | 'grid' | undefined;
+  layout: () => 'list' | 'grid' | 'columns' | undefined;
   grouping: () => NavigatorGrouping;
   selectEntryByPath: (path: string) => boolean;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
@@ -23,6 +23,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   getEntryElement?: (path: string) => HTMLElement | null;
   getGridNavigationEntry?: (path: string, direction: 'up' | 'down') => DirEntry | null;
   goBack: () => void;
+  navigateToParent?: () => void | Promise<void>;
   openEntries: (entries: DirEntry[]) => void;
   entriesContainerRef: Ref<HTMLElement | null>;
 }) {
@@ -229,10 +230,27 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function navigateLeft(extendSelection = false) {
+    if (options.layout() === 'columns') {
+      // Miller columns: Left moves to the parent folder column.
+      void options.navigateToParent?.();
+      return;
+    }
+
     navigateFlat('previous', extendSelection);
   }
 
   function navigateRight(extendSelection = false) {
+    if (options.layout() === 'columns') {
+      // Miller columns: Right enters the selected folder, opening its column.
+      const focusedEntry = getFocusedEntry();
+
+      if (focusedEntry?.is_dir) {
+        options.openEntries([focusedEntry]);
+      }
+
+      return;
+    }
+
     navigateFlat('next', extendSelection);
   }
 

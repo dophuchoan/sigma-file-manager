@@ -22,7 +22,7 @@ import {
 } from './utils/file-browser-layout-gaps';
 
 const props = withDefaults(defineProps<{
-  layout?: 'list' | 'grid';
+  layout?: 'list' | 'grid' | 'columns';
   trackRelativeTime?: boolean;
 }>(), {
   layout: undefined,
@@ -71,6 +71,7 @@ function handleViewportScroll(event: Event) {
     :class="{
       'file-browser__content--fill-column-width': listColumnFillWidth,
       'file-browser__content--grid': props.layout === 'grid',
+      'file-browser__content--columns': props.layout === 'columns',
       'file-browser__content--increased-gaps': ctx.increaseFileViewGaps,
     }"
     :style="contentStyle"

@@ -21,7 +21,7 @@ interface UseFileBrowserLinkMetadataOptions {
   currentPath: ComputedRef<string>;
   directoryEntries: ComputedRef<DirEntry[]>;
   visibleRows: ComputedRef<FileBrowserVirtualRow[]>;
-  layout: () => 'list' | 'grid' | undefined;
+  layout: () => 'list' | 'grid' | 'columns' | undefined;
 }
 
 const VISIBLE_METADATA_REQUEST_DELAY_MS = 50;
@@ -75,7 +75,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
       options.layout(),
     ).column;
 
-    return options.layout() === 'list' || options.layout() === 'grid'
+    return options.layout() === 'list' || options.layout() === 'grid' || options.layout() === 'columns'
       ? isLinkMetadataSortColumn(activeSortColumn)
       : false;
   });

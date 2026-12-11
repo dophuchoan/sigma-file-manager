@@ -1421,5 +1421,7 @@
     "partial": "一部のみ集計",
     "unreadable": "読み取れません",
     "skipped": "一部の項目を読み取れません"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

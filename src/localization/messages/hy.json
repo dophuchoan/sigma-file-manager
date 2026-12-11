@@ -1421,5 +1421,7 @@
     "partial": "Մասնակի հաշվարկ",
     "unreadable": "Հնարավոր չէ կարդալ",
     "skipped": "Որոշ տարրեր հնարավոր չէ կարդալ"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

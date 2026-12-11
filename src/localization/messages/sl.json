@@ -1421,5 +1421,7 @@
     "partial": "Delno šteto",
     "unreadable": "Ni mogoče prebrati",
     "skipped": "Nekaterih elementov ni mogoče prebrati"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

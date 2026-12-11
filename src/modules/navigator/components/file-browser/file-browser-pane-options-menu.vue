@@ -48,7 +48,7 @@ import { isNavigatorGrouping } from '@/types/user-settings';
 import { NAVIGATOR_GROUPING_OPTIONS } from '@/modules/navigator/utils/navigator-grouping-options';
 import { canonicalizePath } from '@/utils/normalize-path';
 
-type LayoutType = 'list' | 'grid';
+type LayoutType = 'list' | 'grid' | 'columns';
 
 const props = defineProps<{
   path: string;
@@ -107,7 +107,7 @@ async function persistFolderPatch(patch: NavigatorFolderSettingsPatch) {
 }
 
 async function handleLayoutChange(value: string | number) {
-  if (value !== 'list' && value !== 'grid') {
+  if (value !== 'list' && value !== 'grid' && value !== 'columns') {
     return;
   }
 
@@ -212,6 +212,9 @@ async function handleUseGlobalSettings() {
                   </TabsTrigger>
                   <TabsTrigger value="grid">
                     {{ t('grid') }}
+                  </TabsTrigger>
+                  <TabsTrigger value="columns">
+                    {{ t('columns') }}
                   </TabsTrigger>
                 </TabsList>
               </Tabs>

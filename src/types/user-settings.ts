@@ -381,7 +381,7 @@ export type DefaultDirectorySettings = {
 
 export type SplitViewMode = 'split' | 'linked';
 
-export type NavigatorFolderLayoutName = 'list' | 'grid';
+export type NavigatorFolderLayoutName = 'list' | 'grid' | 'columns';
 
 export type NavigatorGrouping = 'none' | 'kind' | 'modified';
 
@@ -450,8 +450,8 @@ export type InfoPanelAutoPreviewFileTypes = Record<InfoPanelPreviewFileType, boo
 
 export type NavigatorLayout = {
   type: {
-    title: 'compactListLayout' | 'listLayout' | 'gridLayout';
-    name: 'compact-list' | 'list' | 'grid';
+    title: 'compactListLayout' | 'listLayout' | 'gridLayout' | 'columnsLayout';
+    name: 'compact-list' | 'list' | 'grid' | 'columns';
   };
   dirItemOptions: {
     title: {

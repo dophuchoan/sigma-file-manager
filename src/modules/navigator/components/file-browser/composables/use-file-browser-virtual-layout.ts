@@ -387,7 +387,7 @@ function createGridRows(
 
 export function createFileBrowserVirtualRows(options: {
   entries: readonly DirEntry[];
-  layout: 'list' | 'grid' | undefined;
+  layout: 'list' | 'grid' | 'columns' | undefined;
   viewportWidth: number;
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: boolean;
@@ -436,7 +436,7 @@ export function getFileBrowserGridNavigationEntry(
 
 export function useFileBrowserVirtualLayout(options: {
   entries: ComputedRef<DirEntry[]>;
-  layout: () => 'list' | 'grid' | undefined;
+  layout: () => 'list' | 'grid' | 'columns' | undefined;
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: () => boolean;
   grouping: () => NavigatorGrouping;

@@ -57,18 +57,18 @@ import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolv
 
 function createNavigatorSortSettingsComputed(
   getSource: () => NavigatorSortSource,
-  layout: () => 'list' | 'grid' | undefined,
+  layout: () => 'list' | 'grid' | 'columns' | undefined,
 ) {
   return computed(() => getNavigatorSortSettingsForLayout(getSource(), layout()));
 }
 
-function shouldApplyNavigatorSort(layout: 'list' | 'grid' | undefined) {
-  return layout === 'list' || layout === 'grid';
+function shouldApplyNavigatorSort(layout: 'list' | 'grid' | 'columns' | undefined) {
+  return layout === 'list' || layout === 'grid' || layout === 'columns';
 }
 
 export interface UseFileBrowserOptions {
   tab: () => Tab | undefined;
-  layout: () => 'list' | 'grid' | undefined;
+  layout: () => 'list' | 'grid' | 'columns' | undefined;
   externalEntries?: () => DirEntry[];
   basePath?: () => string;
   onSelectedEntriesChange: (entries: DirEntry[]) => void;
@@ -289,7 +289,10 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   const internalDropHandler = useFileBrowserInternalDropHandler();
   const userSettingsStore = useUserSettingsStore();
   const enableBoxSelection = computed(
-    () => userSettingsStore.userSettings.navigator.enableBoxSelection,
+    // Box selection hit-testing is based on list/grid virtual rows, which do
+    // not match the Miller columns geometry.
+    () => userSettingsStore.userSettings.navigator.enableBoxSelection
+      && options.layout() !== 'columns',
   );
   const increaseFileViewGaps = computed(
     () => userSettingsStore.userSettings.navigator.increaseFileViewGaps,
@@ -503,6 +506,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     getEntryElement: virtualLayout.getEntryElement,
     getGridNavigationEntry: virtualLayout.getGridNavigationEntry,
     goBack: dataSource.goBack,
+    navigateToParent: dataSource.navigateToParent,
     openEntries,
     entriesContainerRef,
   });

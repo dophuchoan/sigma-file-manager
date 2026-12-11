@@ -10,13 +10,14 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import FileBrowserGridView from './file-browser-grid-view.vue';
 import FileBrowserListView from './file-browser-list-view.vue';
+import FileBrowserColumnsView from './file-browser-columns-view.vue';
 import FileBrowserContextMenu from './file-browser-context-menu.vue';
 import FileBrowserLoading from './file-browser-loading.vue';
 import FileBrowserError from './file-browser-error.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 
 const props = withDefaults(defineProps<{
-  layout?: 'list' | 'grid';
+  layout?: 'list' | 'grid' | 'columns';
   trackRelativeTime?: boolean;
 }>(), {
   layout: undefined,
@@ -38,7 +39,7 @@ const { t } = useI18n();
     />
 
     <ContextMenu
-      v-else-if="ctx.isDirectoryEmpty.value"
+      v-else-if="ctx.isDirectoryEmpty.value && props.layout !== 'columns'"
     >
       <ContextMenuTrigger as-child>
         <div
@@ -70,6 +71,9 @@ const { t } = useI18n();
           >
             <FileBrowserGridView
               v-if="props.layout === 'grid'"
+            />
+            <FileBrowserColumnsView
+              v-else-if="props.layout === 'columns'"
             />
             <FileBrowserListView
               v-else

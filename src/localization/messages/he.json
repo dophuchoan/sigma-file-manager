@@ -1421,5 +1421,7 @@
     "partial": "ספירה חלקית",
     "unreadable": "לא ניתן לקריאה",
     "skipped": "חלק מהפריטים אינם קריאים"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

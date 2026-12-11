@@ -1421,5 +1421,7 @@
     "partial": "Teilweise gezählt",
     "unreadable": "Nicht lesbar",
     "skipped": "Einige Elemente nicht lesbar"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

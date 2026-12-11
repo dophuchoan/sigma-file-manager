@@ -39,14 +39,24 @@ export type StoredNavigatorFolderSettingsMap = Record<string, Record<string, unk
 export function getNavigatorFolderLayoutName(
   layoutName: NavigatorLayout['type']['name'],
 ): NavigatorFolderLayoutName {
-  return layoutName === 'grid' ? 'grid' : 'list';
+  if (layoutName === 'grid' || layoutName === 'columns') {
+    return layoutName;
+  }
+
+  return 'list';
 }
 
 export function toNavigatorFolderLayoutType(
   layoutName: NavigatorFolderLayoutName,
 ): NavigatorLayout['type'] {
+  const titleByLayoutName = {
+    list: 'listLayout',
+    grid: 'gridLayout',
+    columns: 'columnsLayout',
+  } as const;
+
   return {
-    title: layoutName === 'grid' ? 'gridLayout' : 'listLayout',
+    title: titleByLayoutName[layoutName],
     name: layoutName,
   };
 }
@@ -56,7 +66,7 @@ function isListSortDirection(value: unknown): value is ListSortDirection {
 }
 
 function isNavigatorFolderLayoutName(value: unknown): value is NavigatorFolderLayoutName {
-  return value === 'list' || value === 'grid';
+  return value === 'list' || value === 'grid' || value === 'columns';
 }
 
 function resolveFolderLayoutName(value: unknown, fallback: NavigatorFolderLayoutName): NavigatorFolderLayoutName {

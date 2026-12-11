@@ -1421,5 +1421,7 @@
     "partial": "Kısmi sayım",
     "unreadable": "Okunamıyor",
     "skipped": "Bazı öğeler okunamıyor"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

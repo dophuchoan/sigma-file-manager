@@ -1421,5 +1421,7 @@
     "partial": "Подсчитано частично",
     "unreadable": "Не удается прочитать",
     "skipped": "Часть элементов не прочитана"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

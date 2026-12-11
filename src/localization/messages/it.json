@@ -1421,5 +1421,7 @@
     "partial": "Conteggio parziale",
     "unreadable": "Non leggibile",
     "skipped": "Alcuni elementi non sono leggibili"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

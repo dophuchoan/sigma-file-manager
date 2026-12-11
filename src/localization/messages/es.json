@@ -1421,5 +1421,7 @@
     "partial": "Recuento parcial",
     "unreadable": "No se puede leer",
     "skipped": "Algunos elementos no se pueden leer"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }

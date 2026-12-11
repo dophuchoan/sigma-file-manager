@@ -389,7 +389,7 @@ provideExternalClipboardContext({
   copyClipboardImageTo,
 });
 
-function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
+function getLayoutForPath(path: string | undefined): 'list' | 'grid' | 'columns' {
   return resolveNavigatorFolderSettings(
     userSettingsStore.userSettings.navigator,
     path ?? '',

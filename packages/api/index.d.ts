@@ -22,7 +22,7 @@ export type ExtensionPermission
     | 'http'
     | 'view';
 
-export type ExtensionViewLayout = 'compact-list' | 'list' | 'grid';
+export type ExtensionViewLayout = 'compact-list' | 'list' | 'grid' | 'columns';
 
 export type ExtensionViewSortColumn
   = | 'name'

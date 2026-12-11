@@ -1421,5 +1421,7 @@
     "partial": "جزوی گنتی",
     "unreadable": "پڑھا نہیں جا سکتا",
     "skipped": "کچھ آئٹمز پڑھے نہیں جا سکتے"
-  }
+  },
+  "columns": "Columns",
+  "columnsLayout": "Columns layout"
 }
