@@ -54,7 +54,7 @@ function showLoadingSkeleton(): boolean {
         <div
           class="file-browser__empty-state-container"
           data-e2e-root="file-browser-empty-directory"
-          @contextmenu="ctx.handleBackgroundContextMenu"
+          @contextmenu="() => ctx.handleBackgroundContextMenu()"
         >
           <EmptyState
             :icon="FolderOpenIcon"
@@ -76,7 +76,7 @@ function showLoadingSkeleton(): boolean {
             :ref="ctx.setEntriesContainerRef"
             class="file-browser__entries-container"
             data-e2e-root="file-browser-entries"
-            @contextmenu.self="ctx.handleBackgroundContextMenu"
+            @contextmenu.self="() => ctx.handleBackgroundContextMenu()"
           >
             <FileBrowserGridView
               v-if="props.layout === 'grid'"

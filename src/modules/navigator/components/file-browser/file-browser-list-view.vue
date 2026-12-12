@@ -474,7 +474,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 <template>
   <div
     class="file-browser-list-view"
-    @contextmenu.self="ctx.handleBackgroundContextMenu"
+    @contextmenu.self="() => ctx.handleBackgroundContextMenu()"
   >
     <div
       class="file-browser-list-view__column-width-sizer"
