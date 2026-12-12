@@ -1120,7 +1120,9 @@
       "share": "שתף ברשת המקומית",
       "openInNewTab": "פתח בלשונית חדשה",
       "addToFavorites": "הוסף למועדפים",
-      "removeFromFavorites": "הסר מהמועדפים"
+      "removeFromFavorites": "הסר מהמועדפים",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "קישור סימבולי",

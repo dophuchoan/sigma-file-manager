@@ -1088,7 +1088,9 @@
       "openInNewTab": "新しいタブで開く",
       "addToFavorites": "お気に入りに追加",
       "removeFromFavorites": "お気に入りから外す",
-      "createLink": "リンクを作成"
+      "createLink": "リンクを作成",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "シンボリックリンク",

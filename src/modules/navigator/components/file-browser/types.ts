@@ -29,6 +29,10 @@ export interface NavigationState {
 export interface ContextMenuState {
   targetEntry: DirEntry | null;
   selectedEntries: DirEntry[];
+  // Set when the menu was opened on empty area (a directory itself,
+  // possibly an ancestor column) rather than on an entry.
+  backgroundPath?: string | null;
+  backgroundSource?: 'columns' | null;
 }
 
 export interface GroupedEntries {
@@ -38,7 +42,7 @@ export interface GroupedEntries {
   others: DirEntry[];
 }
 
-export type ContextMenuAction = 'rename' | 'copy' | 'cut' | 'link' | 'paste' | 'delete' | 'delete-permanently' | 'open-with' | 'properties' | 'quick-view' | 'print' | 'share' | 'open-in-new-tab' | 'toggle-favorite' | 'edit-tags' | 'copy-path' | 'create-file' | 'create-directory' | 'disconnect';
+export type ContextMenuAction = 'open' | 'refresh' | 'edit-path' | 'rename' | 'copy' | 'cut' | 'link' | 'paste' | 'delete' | 'delete-permanently' | 'open-with' | 'properties' | 'quick-view' | 'print' | 'share' | 'open-in-new-tab' | 'toggle-favorite' | 'edit-tags' | 'copy-path' | 'create-file' | 'create-directory' | 'disconnect';
 
 export type SelectionType = 'single' | 'multiple';
 export type EntryType = 'file' | 'directory';

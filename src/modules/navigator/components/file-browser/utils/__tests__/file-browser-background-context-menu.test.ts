@@ -36,4 +36,19 @@ describe('file-browser-background-context-menu', () => {
     ]);
     expect(contextMenu.targetEntry?.path).toBe('/tmp/photos');
   });
+
+  it('builds an ancestor-column background menu for that column path', () => {
+    const contextMenu = applyBackgroundContextMenu({
+      clearFileSelection: vi.fn(),
+      currentPath: 'C:/Users/USERD030',
+      source: 'columns',
+    });
+
+    expect(contextMenu.backgroundPath).toBe('C:/Users/USERD030');
+    expect(contextMenu.backgroundSource).toBe('columns');
+    expect(contextMenu.selectedEntries[0]).toMatchObject({
+      path: 'C:/Users/USERD030',
+      is_dir: true,
+    });
+  });
 });

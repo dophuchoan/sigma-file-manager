@@ -24,19 +24,25 @@ export function createCurrentDirectoryContextMenuEntry(currentPath: string): Dir
   };
 }
 
-export function createBackgroundContextMenuState(currentPath: string): ContextMenuState {
+export function createBackgroundContextMenuState(
+  currentPath: string,
+  source?: 'columns',
+): ContextMenuState {
   const currentDirEntry = createCurrentDirectoryContextMenuEntry(currentPath);
 
   return {
     targetEntry: currentDirEntry,
     selectedEntries: [currentDirEntry],
+    backgroundPath: currentPath,
+    backgroundSource: source ?? null,
   };
 }
 
 export function applyBackgroundContextMenu(options: {
   clearFileSelection: () => void;
   currentPath: string;
+  source?: 'columns';
 }): ContextMenuState {
   options.clearFileSelection();
-  return createBackgroundContextMenuState(options.currentPath);
+  return createBackgroundContextMenuState(options.currentPath, options.source);
 }

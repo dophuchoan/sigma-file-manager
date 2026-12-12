@@ -1128,6 +1128,8 @@
       "quickView": "Quick view",
       "print": "Print",
       "share": "Share over LAN",
+      "open": "Open",
+      "editPath": "Edit path",
       "openInNewTab": "Open in new tab",
       "addToFavorites": "Add to favorites",
       "removeFromFavorites": "Remove from favorites"

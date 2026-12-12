@@ -16,6 +16,7 @@ import type { ContextMenuItemRegistration } from '@/types/extension';
 import FileBrowserExtensionMenuItems from './file-browser-extension-menu-items.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
+import { invalidateSharedAncestorEntries } from './utils/shared-ancestor-entries-cache';
 import type { LinkCreationKind } from '@/utils/link-operations';
 
 const ctx = useFileBrowserContext();
@@ -28,7 +29,35 @@ const isCurrentDirectoryContext = computed(() => {
   return entry.is_dir && arePathsEquivalent(entry.path, ctx.currentPath.value);
 });
 
+const isColumnsBackgroundContext = computed(() =>
+  ctx.contextMenu.value.backgroundSource === 'columns'
+  && !!ctx.contextMenu.value.backgroundPath);
+
 function handleAction(action: Parameters<typeof ctx.onContextMenuAction>[0]) {
+  if (action === 'refresh') {
+    const backgroundPath = ctx.contextMenu.value.backgroundPath;
+
+    if (backgroundPath) {
+      invalidateSharedAncestorEntries([backgroundPath]);
+    }
+
+    ctx.refresh();
+    ctx.closeContextMenu();
+    return;
+  }
+
+  if (action === 'edit-path') {
+    const backgroundPath = ctx.contextMenu.value.backgroundPath;
+    ctx.closeContextMenu();
+    window.dispatchEvent(new CustomEvent('sigma:columns-edit-path', {
+      detail: {
+        path: backgroundPath,
+        currentPath: ctx.currentPath.value,
+      },
+    }));
+    return;
+  }
+
   if (action === 'create-file' || action === 'create-directory') {
     const targetPaths = ctx.contextMenu.value.selectedEntries
       .filter(entry => entry.is_dir)
@@ -81,6 +110,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
       :menu-item-component="ContextMenuItem"
       :menu-separator-component="ContextMenuSeparator"
       :is-current-directory-context="isCurrentDirectoryContext"
+      :is-background-context="isColumnsBackgroundContext"
       @action="handleAction"
       @create-link="handleCreateLink"
       @open-custom-dialog="handleOpenCustomDialog"

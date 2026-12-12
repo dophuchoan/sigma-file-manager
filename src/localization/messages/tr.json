@@ -1088,7 +1088,9 @@
       "openInNewTab": "Yeni sekmede aç",
       "addToFavorites": "Favorilere ekle",
       "removeFromFavorites": "Favorilerden kaldır",
-      "createLink": "Bağlantı oluştur"
+      "createLink": "Bağlantı oluştur",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "Sembolik bağlantı",

@@ -56,6 +56,7 @@ import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import { discardStagedVirtualFiles } from '@/composables/use-virtual-files-drag';
 import { isExecutableDropTarget } from '../utils/executable-drop';
+import { invalidateSharedAncestorEntries } from '../utils/shared-ancestor-entries-cache';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -98,6 +99,8 @@ export function useFileBrowserSelection(
   const contextMenu = ref({
     targetEntry: null as DirEntry | null,
     selectedEntries: [] as DirEntry[],
+    backgroundPath: null as string | null,
+    backgroundSource: null as 'columns' | null,
   });
 
   const renameState = ref({
@@ -350,19 +353,34 @@ export function useFileBrowserSelection(
     contextMenu.value = {
       targetEntry: entry,
       selectedEntries: [...selectedEntries.value],
+      backgroundPath: null,
+      backgroundSource: null,
     };
   }
 
-  function handleBackgroundContextMenu() {
-    contextMenu.value = applyBackgroundContextMenu({
+  // Empty-area menu for a directory: the destination by default, or an
+  // ancestor column's directory in columns view, so New/Paste/terminal
+  // act on that column instead of the destination.
+  function handleBackgroundContextMenu(path?: string, source?: 'columns') {
+    const state = applyBackgroundContextMenu({
       clearFileSelection: clearSelection,
-      currentPath: currentPathRef.value,
+      currentPath: path ?? currentPathRef.value,
+      source,
     });
+
+    contextMenu.value = {
+      targetEntry: state.targetEntry,
+      selectedEntries: state.selectedEntries,
+      backgroundPath: state.backgroundPath ?? null,
+      backgroundSource: state.backgroundSource ?? null,
+    };
   }
 
   function closeContextMenu() {
     contextMenu.value.targetEntry = null;
     contextMenu.value.selectedEntries = [];
+    contextMenu.value.backgroundPath = null;
+    contextMenu.value.backgroundSource = null;
   }
 
   async function openEntriesInNewTabs(entries: DirEntry[]) {
@@ -597,6 +615,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
+    invalidateSharedAncestorEntries([targetPath]);
     await dirSizesStore.refreshSizesAfterCopyMove([], targetPath, [
       targetPath,
       currentPathRef.value,
@@ -734,6 +753,8 @@ export function useFileBrowserSelection(
     }
 
     if (result.success) {
+      invalidateSharedAncestorEntries([targetPath, ...sourcePaths]);
+
       if (shouldFocusPaste && previousPaths) {
         pendingFocusRequest.value = {
           type: 'diff',
@@ -912,12 +933,20 @@ export function useFileBrowserSelection(
       return true;
     }
 
-    const conflictError = getRenameConflictError(
-      entriesRef.value.map(directoryEntry => directoryEntry.name),
-      entry.name,
-      trimmedName,
+    // Ancestor-column entries live outside the destination directory;
+    // only check name conflicts against destination entries when the
+    // renamed entry actually belongs there.
+    const conflictError = arePathsEquivalent(
+      getParentDirectory(entry.path),
       currentPathRef.value,
-    );
+    )
+      ? getRenameConflictError(
+          entriesRef.value.map(directoryEntry => directoryEntry.name),
+          entry.name,
+          trimmedName,
+          currentPathRef.value,
+        )
+      : null;
 
     if (conflictError) {
       toast.custom(markRaw(ToastStatic), {
@@ -941,6 +970,7 @@ export function useFileBrowserSelection(
         const oldPath = entry.path;
         const newPath = joinPath(getParentDirectory(oldPath), trimmedName);
 
+        invalidateSharedAncestorEntries([oldPath, newPath]);
         showRenamedToast(oldPath, newPath);
         await recordRenamedPath(oldPath, newPath);
         cancelRename();
@@ -1024,6 +1054,7 @@ export function useFileBrowserSelection(
     }
 
     if (successCount > 0) {
+      invalidateSharedAncestorEntries(directoryPaths);
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
@@ -1055,6 +1086,12 @@ export function useFileBrowserSelection(
     const entries = entriesOverride ?? contextMenu.value.selectedEntries;
 
     switch (action) {
+      case 'open':
+        if (entries.length === 1) {
+          onOpen(entries[0]);
+        }
+
+        break;
       case 'rename':
         if (entries.length === 1) {
           startRename(entries[0]);
@@ -1222,6 +1259,7 @@ export function useFileBrowserSelection(
           userSettingsStore.handlePathsDeleted(result.deletedPaths);
 
           dirSizesStore.invalidate([currentPathRef.value, ...result.deletedPaths]);
+          invalidateSharedAncestorEntries(result.deletedPaths);
 
           clearSelection();
           onRefresh();

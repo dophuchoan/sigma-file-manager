@@ -53,7 +53,7 @@ export interface FileBrowserContext {
   increaseFileViewGaps: ComputedRef<boolean>;
   handleEntryFocus: (entry: DirEntry, event: FocusEvent) => void;
   handleEntryContextMenu: (entry: DirEntry) => void;
-  handleBackgroundContextMenu: () => void;
+  handleBackgroundContextMenu: (path?: string, source?: 'columns') => void;
   closeContextMenu: () => void;
   onContextMenuAction: (action: ContextMenuAction) => void;
   openProperties: (entries: DirEntry[]) => Promise<void>;

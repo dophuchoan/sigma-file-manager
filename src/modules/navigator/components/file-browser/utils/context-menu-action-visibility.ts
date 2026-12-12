@@ -9,6 +9,11 @@ import { canDisconnectDriveEntry } from '@/utils/drive-disconnect-policy';
 
 const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   {
+    action: 'open',
+    selectionTypes: ['single'],
+    entryTypes: ['file', 'directory'],
+  },
+  {
     action: 'rename',
     selectionTypes: ['single'],
     entryTypes: ['file', 'directory'],

@@ -1120,7 +1120,9 @@
       "share": "Կիսվել LAN-ի միջոցով",
       "openInNewTab": "Բացել նոր թաբում",
       "addToFavorites": "Ավելացնել սիրվածներին",
-      "removeFromFavorites": "Հեռացնել սիրվածներից"
+      "removeFromFavorites": "Հեռացնել սիրվածներից",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "Սիմվոլիկ հղում",

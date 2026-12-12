@@ -34,6 +34,23 @@ export function setSharedAncestorEntries(path: string, entries: DirEntry[]): voi
   }
 }
 
+// After a file operation inside (or on) a directory that may be shown
+// as an ancestor column, drop its cached entries (and its parent's, for
+// rename/delete of the directory itself) so the column reloads instead
+// of showing stale rows.
+export function invalidateSharedAncestorEntries(paths: string[]): void {
+  for (const path of paths) {
+    sharedAncestorEntriesCache.delete(path);
+
+    const trimmed = path.replace(/[/\\]+$/, '');
+    const separatorIndex = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+
+    if (separatorIndex > 0) {
+      sharedAncestorEntriesCache.delete(trimmed.slice(0, separatorIndex));
+    }
+  }
+}
+
 export function hasSharedAncestorEntries(path: string): boolean {
   return sharedAncestorEntriesCache.has(path);
 }

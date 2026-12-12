@@ -1118,7 +1118,9 @@
       "openInNewTab": "Odpri v novem zavihku",
       "addToFavorites": "Dodaj med priljubljene",
       "removeFromFavorites": "Odstrani iz priljubljenih",
-      "createLink": "Ustvari povezavo"
+      "createLink": "Ustvari povezavo",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "Simbolična povezava",

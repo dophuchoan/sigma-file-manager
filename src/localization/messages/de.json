@@ -1090,7 +1090,9 @@
       "openInNewTab": "In neuem Tab öffnen",
       "addToFavorites": "Zu Favoriten hinzufügen",
       "removeFromFavorites": "Aus Favoriten entfernen",
-      "createLink": "Link erstellen"
+      "createLink": "Link erstellen",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "Symbolischer Link",

@@ -5,7 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import {
-  computed, markRaw, nextTick, onBeforeUnmount, ref, watch,
+  computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronRightIcon } from '@lucide/vue';
@@ -867,8 +867,8 @@ const pathEditorDraft = ref('');
 const pathEditorInputRef = ref<HTMLInputElement | null>(null);
 let pathEditorSubmitting = false;
 
-function openPathEditor() {
-  pathEditorDraft.value = ctx.currentPath.value;
+function openPathEditor(path?: string) {
+  pathEditorDraft.value = path ?? ctx.currentPath.value;
   isPathEditorOpen.value = true;
   void nextTick(() => {
     pathEditorInputRef.value?.focus();
@@ -879,6 +879,30 @@ function openPathEditor() {
 function closePathEditor() {
   isPathEditorOpen.value = false;
 }
+
+// Context-menu "Edit path" on empty column area: only the pane that
+// opened the menu (matched by its destination path) shows the editor,
+// prefilled with that column's path.
+function handleEditPathRequest(event: Event) {
+  const detail = (event as CustomEvent<{
+    path?: string;
+    currentPath?: string;
+  }>).detail;
+
+  if (detail?.currentPath !== ctx.currentPath.value) {
+    return;
+  }
+
+  openPathEditor(detail?.path);
+}
+
+onMounted(() => {
+  window.addEventListener('sigma:columns-edit-path', handleEditPathRequest);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('sigma:columns-edit-path', handleEditPathRequest);
+});
 
 function handleHeaderRowClick(event: MouseEvent): boolean {
   if (classifyColumnHeaderClick(event.target) === 'path-editor') {
@@ -977,7 +1001,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
       ref="containerRef"
       class="file-browser-columns-view"
       data-e2e-root="file-browser-columns"
-      @contextmenu.self="ctx.handleBackgroundContextMenu"
+      @contextmenu.self="ctx.handleBackgroundContextMenu(ctx.currentPath.value, 'columns')"
       @wheel="handleColumnsWheel"
     >
       <section
@@ -994,6 +1018,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
         :data-column-path="column.path"
         :data-column-state="column.state"
         @click.self="handleAncestorColumnClick(column, $event)"
+        @contextmenu.self="ctx.handleBackgroundContextMenu(column.path, 'columns')"
       >
         <button
           v-if="column.state === 'collapsed'"
@@ -1001,6 +1026,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
           class="file-browser-columns-view__collapsed-strip"
           :title="column.path"
           @click="handleCollapsedColumnClick(column)"
+          @contextmenu="ctx.handleBackgroundContextMenu(column.path, 'columns')"
         >
           <span class="file-browser-columns-view__collapsed-label">
             {{ getPathDisplayName(column.path) }}
@@ -1017,6 +1043,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
             class="file-browser-columns-view__column-header file-browser-columns-view__column-header--ancestor"
             :title="`${column.path}\n${t('fileBrowser.editPathTooltip')}`"
             @click="handleHeaderRowClick($event) || handleAncestorColumnClick(column)"
+            @contextmenu="ctx.handleBackgroundContextMenu(column.path, 'columns')"
           >
             <span class="file-browser-columns-view__column-header-name">
               {{ column.isDrives ? t('locations') : getPathDisplayName(column.path) }}
@@ -1160,11 +1187,13 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                 && isShowingStaleEntries,
             }"
             @click.self="handleAncestorColumnClick(column, $event)"
+            @contextmenu.self="ctx.handleBackgroundContextMenu(column.path, 'columns')"
           >
             <QuickAccessDriveRows
               v-if="column.isDrives"
               :active-path="ctx.currentPath.value"
               @open="ctx.navigateToPath($event)"
+              @contextmenu="ctx.handleBackgroundContextMenu(column.path, 'columns')"
             />
             <template
               v-for="section in columnSections(column)"
@@ -1173,6 +1202,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               <div
                 v-if="section.showHeader && section.labelKey"
                 class="file-browser-columns-view__section-header"
+                @contextmenu="ctx.handleBackgroundContextMenu(column.path, 'columns')"
               >
                 <FileBrowserGridSectionBar
                   :label="t(section.labelKey)"
@@ -1198,7 +1228,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                   && isActiveColumnEntry(entry.path, column.nextColumnPath)
                   ? 'true'
                   : undefined"
-                :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
+                :data-selected="ctx.isEntrySelected(entry) ? 'true' : undefined"
                 :data-drop-target="entry.is_dir || isExecutableDropTarget(entry.path) || undefined"
                 :data-drop-kind="isExecutableDropTarget(entry.path) ? 'executable' : undefined"
                 @mouseenter="handleEntryMouseEnter(entry)"
@@ -1207,9 +1237,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                 @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
                 @dblclick="!column.isCurrent ? handleAncestorEntryDoubleClick(entry) : undefined"
                 @focus="column.isCurrent ? ctx.handleEntryFocus(entry, $event) : undefined"
-                @contextmenu="column.isCurrent
-                  ? ctx.handleEntryContextMenu(entry)
-                  : $event.preventDefault()"
+                @contextmenu="ctx.handleEntryContextMenu(entry)"
               >
                 <FileBrowserEntryIcon
                   :entry="entry"

@@ -1118,7 +1118,9 @@
       "openInNewTab": "Открыть в новой вкладке",
       "addToFavorites": "Добавить в избранное",
       "removeFromFavorites": "Убрать из избранного",
-      "createLink": "Создать ссылку"
+      "createLink": "Создать ссылку",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "Символическая ссылка",

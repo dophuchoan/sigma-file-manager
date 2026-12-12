@@ -102,3 +102,13 @@ describe('isContextMenuActionVisible', () => {
     expect(isContextMenuActionVisible('disconnect', entries, { platform: 'windows' })).toBe(false);
   });
 });
+
+describe('ancestor entry context menu actions', () => {
+  it('allows open and full actions on an ancestor folder entry', () => {
+    const entries = [createDirectoryEntry('C:/Users/USERD030/.claude')];
+
+    for (const action of ['open', 'open-in-new-tab', 'copy', 'cut', 'paste', 'rename', 'delete', 'copy-path', 'toggle-favorite', 'edit-tags'] as const) {
+      expect(isContextMenuActionVisible(action, entries, { platform: 'windows' })).toBe(true);
+    }
+  });
+});

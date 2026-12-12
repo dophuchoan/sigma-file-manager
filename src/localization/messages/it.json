@@ -1088,7 +1088,9 @@
       "openInNewTab": "Apri in nuova scheda",
       "addToFavorites": "Aggiungi ai preferiti",
       "removeFromFavorites": "Rimuovi dai preferiti",
-      "createLink": "Crea collegamento"
+      "createLink": "Crea collegamento",
+      "open": "Open",
+      "editPath": "Edit path"
     },
     "linkTypes": {
       "symlink": "Collegamento simbolico",

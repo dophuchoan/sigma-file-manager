@@ -23,6 +23,9 @@ import {
   StarIcon,
   UnplugIcon,
   InfoIcon,
+  FolderOpenIcon,
+  RefreshCwIcon,
+  SquarePenIcon,
 } from '@lucide/vue';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -64,9 +67,11 @@ const props = withDefaults(defineProps<{
   menuSeparatorComponent: object;
   disableDestructiveActions?: boolean;
   isCurrentDirectoryContext?: boolean;
+  isBackgroundContext?: boolean;
 }>(), {
   disableDestructiveActions: false,
   isCurrentDirectoryContext: false,
+  isBackgroundContext: false,
 });
 
 const emit = defineEmits<{
@@ -347,6 +352,30 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     </Tooltip>
   </div>
   <component :is="menuSeparatorComponent" />
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('open')"
+    @select="emitAction('open')"
+  >
+    <FolderOpenIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.open') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isBackgroundContext"
+    @select="emitAction('refresh')"
+  >
+    <RefreshCwIcon :size="16" />
+    <span>{{ t('fileBrowser.refresh') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isBackgroundContext"
+    @select="emitAction('edit-path')"
+  >
+    <SquarePenIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.editPath') }}</span>
+  </component>
   <FileBrowserOpenWithSubmenu
     v-if="isActionVisible('open-with')"
     :selected-entries="selectedEntries"
