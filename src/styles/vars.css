@@ -110,8 +110,8 @@
   --muted-foreground: 0 0% 62%;
   --popover: 225 10% 16% / 60%;
 
-  /* Near-opaque so submenus overlapping the parent menu do not double-darken */
-  --menu-surface: 225 10% 16% / 92%;
+  /* Fully opaque: submenus must never show the parent menu through them */
+  --menu-surface: 225 10% 16%;
   --popover-foreground: 0 0% 75%;
   --card: 225 10% 16% / 80%;
   --card-foreground: 210 20% 98%;

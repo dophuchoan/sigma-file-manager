@@ -18,7 +18,7 @@ defineOptions({
 const props = withDefaults(
   defineProps<DropdownMenuSubContentProps>(),
   {
-    sideOffset: 6,
+    sideOffset: 5,
     alignOffset: -4,
   },
 );
@@ -45,7 +45,6 @@ const forwarded = useForwardPropsEmits(props, emits);
   padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
   background-color: hsl(var(--menu-surface));
   box-shadow: var(--shadow-lg);
   color: hsl(var(--popover-foreground));

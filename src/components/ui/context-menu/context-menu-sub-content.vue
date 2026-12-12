@@ -19,7 +19,7 @@ defineOptions({
 const props = withDefaults(
   defineProps<ContextMenuSubContentProps>(),
   {
-    sideOffset: 8,
+    sideOffset: 9,
     alignOffset: -8,
   },
 );
@@ -48,7 +48,6 @@ const forwarded = useForwardPropsEmits(props, emits);
   padding: 8px;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  backdrop-filter: blur(var(--backdrop-filter-blur));
   background-color: hsl(var(--menu-surface));
   box-shadow: var(--shadow-md);
   color: hsl(var(--popover-foreground));

@@ -8,14 +8,17 @@ function read(path: string) {
 }
 
 describe('context submenu surface', () => {
-  it('shares the near-opaque menu surface with the parent menu', () => {
+  it('shares the fully opaque menu surface with the parent menu', () => {
     const content = read('src/components/ui/context-menu/context-menu-content.vue');
     const subContent = read('src/components/ui/context-menu/context-menu-sub-content.vue');
     const vars = read('src/styles/vars.css');
 
     expect(content).toContain('background-color: hsl(var(--menu-surface))');
     expect(subContent).toContain('background-color: hsl(var(--menu-surface))');
-    expect(vars).toContain('--menu-surface: 225 10% 16% / 92%');
+    expect(vars).toContain('--menu-surface: 225 10% 16%;');
+    expect(vars).not.toContain('--menu-surface: 225 10% 16% /');
+    expect(content).not.toContain('backdrop-filter');
+    expect(subContent).not.toContain('backdrop-filter');
   });
 
   it('matches parent padding and sits flush beside the trigger', () => {
@@ -25,7 +28,7 @@ describe('context submenu surface', () => {
     );
 
     expect(subContent).toContain('padding: 8px');
-    expect(subContent).toContain('sideOffset: 8');
+    expect(subContent).toContain('sideOffset: 9');
     expect(subContent).toContain('alignOffset: -8');
     expect(subContent).toContain('z-index: 51');
     expect(shellSubmenu).not.toContain('padding: 4px 0');

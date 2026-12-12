@@ -119,6 +119,9 @@ function handleViewportScroll(event: Event) {
   position: relative;
   display: flex;
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
@@ -171,6 +174,9 @@ function handleViewportScroll(event: Event) {
   position: relative;
   display: flex;
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
@@ -178,6 +184,8 @@ function handleViewportScroll(event: Event) {
 
 :global(.file-browser__scroll-area-viewport) {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 100%;
   min-height: 0;
   flex: 1;
@@ -190,6 +198,8 @@ function handleViewportScroll(event: Event) {
 :global(.file-browser__scroll-area-viewport > div) {
   display: flex;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 100%;
   box-sizing: border-box;
   flex: 1 1 auto;
@@ -198,6 +208,9 @@ function handleViewportScroll(event: Event) {
 
 .file-browser__content-inner {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;

@@ -5,7 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import {
-  computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch,
+  computed, markRaw, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronRightIcon } from '@lucide/vue';
@@ -675,6 +675,14 @@ function runPendingFlip(container: HTMLElement): boolean {
     return [animation];
   });
 
+  flipAnimations.forEach((animation) => {
+    animation.finished
+      .catch(() => {})
+      .finally(() => {
+        flipAnimations = flipAnimations.filter(item => item !== animation);
+      });
+  });
+
   return flipAnimations.length > 0;
 }
 
@@ -818,38 +826,61 @@ function handleEntryMouseEnter(entry: DirEntry) {
 // Re-pin the destination column whenever the pane resizes (info panel
 // toggled, split view dragged, window resized): the layout recomputes
 // which ancestors collapse, then we scroll fully right again.
+function syncContainerWidth() {
+  const container = containerRef.value;
+
+  if (!container) {
+    return;
+  }
+
+  // Measure the visible viewport (clientWidth), never scrollWidth:
+  // the strip is horizontally scrollable, so content width stays at
+  // the maximized layout while the window shrinks and the destination
+  // ends up off-screen right with scrollLeft 0.
+  const width = container.clientWidth;
+
+  if (width > 0 && Math.abs(width - containerWidth.value) > 0.5) {
+    const shrank = width < containerWidth.value;
+    containerWidth.value = width;
+
+    if (shrank && flipAnimations.length) {
+      cancelColumnFlip();
+      flipEntriesHold.value = false;
+    }
+
+    // Always re-pin after relayout, grow or shrink: finished FLIP
+    // animations stay in the array, so gating on its length skipped
+    // the snap and left the destination outside the viewport.
+    scrollToCurrentColumn();
+  }
+  else if (width > 0) {
+    container.scrollLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+  }
+}
+
 watch(containerRef, (container) => {
   resizeObserver?.disconnect();
   resizeObserver = null;
 
-  if (!container || typeof ResizeObserver === 'undefined') {
+  if (!container) {
     return;
   }
 
-  resizeObserver = new ResizeObserver((entries) => {
-    const width = entries[0]?.contentRect.width ?? 0;
+  syncContainerWidth();
 
-    if (Math.abs(width - containerWidth.value) > 0.5) {
-      const shrank = width < containerWidth.value;
-      containerWidth.value = width;
+  if (typeof ResizeObserver === 'undefined') {
+    return;
+  }
 
-      // Growing during the page-slide (info panel reacting to the
-      // double-click selection/open) lets the slide finish at the new
-      // natural widths; cancelling it snapped and flashed. Shrinking
-      // live must re-pin the destination immediately, though: the
-      // in-flight width animation would cut it off on the right.
-      if (shrank && flipAnimations.length) {
-        cancelColumnFlip();
-        flipEntriesHold.value = false;
-        scrollToCurrentColumn();
-      }
-      else if (!flipAnimations.length) {
-        scrollToCurrentColumn();
-      }
-    }
-  });
+  resizeObserver = new ResizeObserver(syncContainerWidth);
   resizeObserver.observe(container);
 });
+
+// KeepAlive tabs deactivate without unmounting; on return the pane may
+// have a different width than when the tab was left.
+onActivated(syncContainerWidth);
+onMounted(() => window.addEventListener('resize', syncContainerWidth));
+onBeforeUnmount(() => window.removeEventListener('resize', syncContainerWidth));
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
