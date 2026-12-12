@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
+import { sortFileBrowserEntries } from '../file-browser-sort';
 import {
   COLUMN_COLLAPSED_WIDTH,
   COLUMN_CURRENT_WIDTH,
@@ -12,6 +13,7 @@ import {
   isActiveColumnEntry,
   resolveColumnLayout,
   resolveColumnWheelAction,
+  resolveMinimalRevealScrollTop,
   sortColumnEntries,
 } from '../file-browser-columns';
 
@@ -78,32 +80,65 @@ describe('getColumnAncestorPaths', () => {
 });
 
 describe('sortColumnEntries', () => {
-  it('puts folders first, then files, each by name', () => {
+  it('uses the destination sort settings, not folders-first by name', () => {
     const entries = [
       createEntry({
-        name: 'b.txt',
-        is_file: true,
-      }),
-      createEntry({
-        name: 'zeta',
+        name: 'old-folder',
+        path: '/old-folder',
         is_dir: true,
+        modified_time: 100,
       }),
       createEntry({
-        name: 'a.txt',
+        name: 'new.txt',
+        path: '/new.txt',
         is_file: true,
+        modified_time: 300,
       }),
       createEntry({
-        name: 'Alpha',
+        name: 'mid-folder',
+        path: '/mid-folder',
         is_dir: true,
+        modified_time: 200,
       }),
     ];
+    const ancestor = sortColumnEntries(entries, {
+      showHiddenFiles: false,
+      column: 'modified',
+      direction: 'desc',
+    });
+    const destination = sortFileBrowserEntries(entries, 'modified', 'desc');
 
-    expect(sortColumnEntries(entries, false).map(entry => entry.name)).toEqual([
-      'Alpha',
-      'zeta',
-      'a.txt',
-      'b.txt',
-    ]);
+    expect(ancestor.map(entry => entry.name)).toEqual(destination.map(entry => entry.name));
+    expect(ancestor.map(entry => entry.name)).toEqual(['new.txt', 'mid-folder', 'old-folder']);
+  });
+
+  it('applies recursive Age times when sorting by modified', () => {
+    const entries = [
+      createEntry({
+        name: 'parent',
+        path: '/parent',
+        is_dir: true,
+        modified_time: 100,
+      }),
+      createEntry({
+        name: 'recent.txt',
+        path: '/recent.txt',
+        is_file: true,
+        modified_time: 200,
+      }),
+    ];
+    const sorted = sortColumnEntries(entries, {
+      showHiddenFiles: false,
+      column: 'modified',
+      direction: 'desc',
+      tagContext: {
+        tags: [],
+        taggedItems: [],
+        getModifiedTime: entry => (entry.name === 'parent' ? 999 : entry.modified_time),
+      },
+    });
+
+    expect(sorted.map(entry => entry.name)).toEqual(['parent', 'recent.txt']);
   });
 
   it('drops hidden entries unless they are shown', () => {
@@ -121,6 +156,35 @@ describe('sortColumnEntries', () => {
 
     expect(sortColumnEntries(entries, false).map(entry => entry.name)).toEqual(['visible']);
     expect(sortColumnEntries(entries, true).map(entry => entry.name)).toEqual(['.hidden', 'visible']);
+  });
+});
+
+describe('resolveMinimalRevealScrollTop', () => {
+  const base = {
+    scrollTop: 500,
+    viewportTop: 100,
+    viewportBottom: 600,
+  };
+
+  it('does not scroll when the entry is already visible', () => {
+    expect(resolveMinimalRevealScrollTop({
+      ...base,
+      entryTop: 200,
+      entryBottom: 230,
+    })).toBeNull();
+  });
+
+  it('scrolls the minimum amount to the nearest edge', () => {
+    expect(resolveMinimalRevealScrollTop({
+      ...base,
+      entryTop: 80,
+      entryBottom: 110,
+    })).toBe(480);
+    expect(resolveMinimalRevealScrollTop({
+      ...base,
+      entryTop: 590,
+      entryBottom: 630,
+    })).toBe(530);
   });
 });
 

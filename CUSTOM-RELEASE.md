@@ -15,8 +15,12 @@ Custom builds use `<next-patch>-custom.<build>` on top of the upstream base:
   `2.4.1-custom.<build>` and keep the build number increasing.
 
 This ordering means every custom build upgrades stock `2.3.0` and the
-previous custom build. The MSIX bundle version is derived from the numeric
-part only (`2.3.1.0`), which keeps the required numeric quad format.
+previous custom build. The MSIX bundle version maps the custom build number to the fourth
+numeric part (`2.3.1-custom.19` -> `2.3.1.19`), which keeps the
+required numeric quad format and increases with every custom build.
+`scripts/patch-tauri-windows-bundle.js` patches the bundler's
+version conversion to do this; without it MakeAppx rejects the
+prerelease string.
 
 The version lives in `package.json`; run `npm run sync-version` to propagate
 it to the Cargo manifests (the Windows build script already does this).

@@ -56,7 +56,7 @@ export function useFileBrowserFocus(options: {
   }
 
   async function focusEntryInView(path: string): Promise<boolean> {
-    await options.scrollToPath?.(path, 'center');
+    await options.scrollToPath?.(path, 'nearest');
     await nextTick();
     const entryElement = getEntryElement(path);
 
@@ -64,10 +64,21 @@ export function useFileBrowserFocus(options: {
       return false;
     }
 
-    entryElement.scrollIntoView({
-      block: 'center',
-      inline: 'nearest',
-    });
+    // Minimal reveal only: a visible entry must not scroll-jump
+    // (clicking 1.png used to yank the column to its group).
+    const container = entriesContainerRef.value;
+    const entryRect = entryElement.getBoundingClientRect();
+    const containerRect = container?.getBoundingClientRect();
+
+    if (!containerRect
+      || entryRect.top < containerRect.top
+      || entryRect.bottom > containerRect.bottom) {
+      entryElement.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
+
     entryElement.focus({
       preventScroll: true,
     });

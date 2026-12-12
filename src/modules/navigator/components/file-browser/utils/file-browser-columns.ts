@@ -9,6 +9,12 @@ import normalizePath, {
   isUncShareRootPath,
 } from '@/utils/normalize-path';
 import { isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
+import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
+import { isAlwaysHiddenWindowsSystemEntry } from '@/utils/is-always-hidden-windows-system-entry';
+import {
+  sortFileBrowserEntries,
+  type FileBrowserEntrySortTagContext,
+} from './file-browser-sort';
 
 /**
  * Derives the Miller-column folder chain for a directory path, from the
@@ -54,22 +60,67 @@ export function getColumnAncestorPaths(path: string): string[] | null {
   return chain;
 }
 
-/**
- * Sorts ancestor-column entries the OneCommander way: folders first, then
- * files, each group by name. Hidden entries are dropped unless shown.
- * The last (current folder) column keeps the navigator's configured
- * sorting/filtering instead of using this.
- */
-export function sortColumnEntries(entries: DirEntry[], showHiddenFiles: boolean): DirEntry[] {
-  return entries
-    .filter(entry => showHiddenFiles || !entry.is_hidden)
-    .sort((left, right) => {
-      if (left.is_dir !== right.is_dir) {
-        return left.is_dir ? -1 : 1;
-      }
+export interface ColumnEntrySortOptions {
+  showHiddenFiles: boolean;
+  column?: ListSortColumn | null;
+  direction?: ListSortDirection;
+  tagContext?: FileBrowserEntrySortTagContext;
+}
 
-      return left.name.localeCompare(right.name, undefined, { sensitivity: 'base' });
-    });
+/**
+ * Sorts ancestor-column entries with the SAME settings as the
+ * destination column (sort field/direction, recursive Age via
+ * tagContext.getModifiedTime), so a folder keeps identical order when
+ * it transitions destination -> ancestor and back. The old
+ * folders-first-by-name ancestor sort made Downloads resort itself
+ * the moment a child folder opened. Hidden filtering matches the
+ * destination pipeline (hidden flag and dotfiles).
+ */
+export function sortColumnEntries(
+  entries: DirEntry[],
+  options: boolean | ColumnEntrySortOptions,
+): DirEntry[] {
+  const resolved: ColumnEntrySortOptions = typeof options === 'boolean'
+    ? { showHiddenFiles: options }
+    : options;
+  const visible = entries.filter(entry => (
+    !isAlwaysHiddenWindowsSystemEntry(entry.path, entry.name)
+    && (resolved.showHiddenFiles || (!entry.is_hidden && !entry.name.startsWith('.')))
+  ));
+
+  return sortFileBrowserEntries(
+    visible,
+    resolved.column ?? 'name',
+    resolved.direction ?? 'asc',
+    resolved.tagContext,
+  );
+}
+
+/**
+ * Minimal vertical reveal: returns the scrollTop that brings an entry
+ * just inside the viewport (nearest edge), or null when the entry is
+ * already fully visible and scrolling must not move at all. Selecting
+ * a visible entry must never scroll-jump.
+ */
+export function resolveMinimalRevealScrollTop(input: {
+  scrollTop: number;
+  viewportTop: number;
+  viewportBottom: number;
+  entryTop: number;
+  entryBottom: number;
+  stickyHeaderHeight?: number;
+}): number | null {
+  const visibleTop = input.viewportTop + (input.stickyHeaderHeight ?? 0);
+
+  if (input.entryTop < visibleTop) {
+    return input.scrollTop + input.entryTop - visibleTop;
+  }
+
+  if (input.entryBottom > input.viewportBottom) {
+    return input.scrollTop + input.entryBottom - input.viewportBottom;
+  }
+
+  return null;
 }
 
 /**
@@ -156,6 +207,7 @@ export function resolveColumnLayout(
   const maxAncestorColumns = options.maxAncestorColumns ?? COLUMN_MAX_FULL_ANCESTORS;
   const stripWidth = options.stripWidth ?? COLUMN_COLLAPSED_WIDTH;
   const narrowMinWidth = Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, destinationWidth);
+
   if (columnCount <= 0) {
     return [];
   }

@@ -41,6 +41,7 @@ import QuickAccessDriveRows from '@/modules/nav-sidebar/components/quick-access-
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import FileBrowserEntryAgeBadge from './file-browser-entry-age-badge.vue';
 import { useRecursiveAgeStore } from '@/stores/runtime/recursive-age';
+import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { resolveDualLayoutSettings } from '@/modules/navigator/utils/dual-layout-settings';
 import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserListView from './file-browser-list-view.vue';
@@ -64,6 +65,7 @@ import {
   isActiveColumnEntry,
   resolveColumnLayout,
   resolveColumnWheelAction,
+  resolveMinimalRevealScrollTop,
   sortColumnEntries,
   type ColumnLayoutState,
 } from './utils/file-browser-columns';
@@ -88,6 +90,14 @@ const containerWidth = ref(0);
 // tabs must not re-read every ancestor directory.
 const ancestorEntriesCache = sharedAncestorEntriesCache;
 let loadGeneration = 0;
+// Per-column vertical scroll, preserved across destination<->ancestor
+// transitions so returning to a folder shows it exactly as left.
+const columnScrollTops = new Map<string, number>();
+
+function handleColumnEntriesScroll(column: MillerColumn, event: Event) {
+  columnScrollTops.set(column.path, (event.currentTarget as HTMLElement).scrollTop);
+}
+
 let resizeObserver: ResizeObserver | null = null;
 
 const columnPaths = computed(() => getColumnAncestorPaths(ctx.currentPath.value));
@@ -104,6 +114,15 @@ const dualSettings = computed(() => resolveDualLayoutSettings(
 const flipDurationMs = computed(() => (
   dualSettings.value.animationEnabled ? dualSettings.value.animationDurationMs : 0
 ));
+const recursiveAgeStore = useRecursiveAgeStore();
+const userStatsStore = useUserStatsStore();
+// Destination folder settings drive EVERY column (same sort/grouping).
+const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
+  userSettingsStore.userSettings.navigator,
+  ctx.currentPath.value,
+));
+const detailSortColumn = computed(() => appliedFolderSettings.value.listSortColumn);
+const detailSortDirection = computed(() => appliedFolderSettings.value.listSortDirection);
 const columnsStyle = computed(() => ({
   '--dual-icon-size': `${dualSettings.value.iconSize}px`,
   '--dual-row-height': `${dualSettings.value.rowHeight}px`,
@@ -192,22 +211,47 @@ const isShowingStaleEntries = computed(() => (
 // array on every recompute, invalidating every ancestor column.
 const sortedAncestorCache = new Map<string, {
   source: DirEntry[];
-  showHidden: boolean;
+  signature: string;
   sorted: DirEntry[];
 }>();
 
+function ancestorSortSignature(): string {
+  const recursive = dualSettings.value.recursiveAgeEnabled
+    && detailSortColumn.value === 'modified'
+    ? recursiveAgeStore.revision
+    : 0;
+  return [
+    showHiddenFiles.value,
+    detailSortColumn.value ?? 'name',
+    detailSortDirection.value,
+    recursive,
+  ].join('|');
+}
+
 function sortedAncestorEntries(path: string): DirEntry[] {
   const source = ancestorEntriesCache.get(path) ?? [];
+  const signature = ancestorSortSignature();
   const cached = sortedAncestorCache.get(path);
 
-  if (cached && cached.source === source && cached.showHidden === showHiddenFiles.value) {
+  if (cached && cached.source === source && cached.signature === signature) {
     return cached.sorted;
   }
 
-  const sorted = sortColumnEntries(source, showHiddenFiles.value);
+  const sorted = sortColumnEntries(source, {
+    showHiddenFiles: showHiddenFiles.value,
+    column: detailSortColumn.value,
+    direction: detailSortDirection.value,
+    tagContext: {
+      tags: userStatsStore.tags,
+      taggedItems: userStatsStore.taggedItems,
+      getModifiedTime: dualSettings.value.recursiveAgeEnabled
+        ? entry => recursiveAgeStore.getEffectiveModifiedTime(entry)
+        : undefined,
+    },
+  });
   sortedAncestorCache.set(path, {
     source,
-    showHidden: showHiddenFiles.value,
+    signature,
     sorted,
   });
   return sorted;
@@ -237,9 +281,8 @@ const columns = computed<MillerColumn[]>(() => {
     return {
       path,
       isDrives: path === LOCATIONS_VIRTUAL_PATH,
-      // The current folder column reuses the navigator entry pipeline
-      // (configured sorting, filter query, hidden files). Ancestor columns
-      // are folders-first by name, OneCommander style.
+      // Every column uses the destination sort settings; only the
+      // current column additionally applies the filter query.
       entries: isCurrent
         ? displayedCurrentEntries.value
         : sortedAncestorEntries(path),
@@ -256,8 +299,7 @@ const columns = computed<MillerColumn[]>(() => {
 const currentColumnWidth = computed(() => columns.value.at(-1)?.width ?? 0);
 // Group-by is kept in Columns: the destination column renders the same
 // sections (kind / modified / none, per the folder grouping setting) as
-// list view. Ancestor columns stay flat compact navigation.
-const recursiveAgeStore = useRecursiveAgeStore();
+// list view, and ancestor columns use the same grouping.
 const currentColumnSections = computed<FileBrowserEntrySection[]>(() => {
   void recursiveAgeStore.revision;
   return getFileBrowserEntrySections(
@@ -273,16 +315,15 @@ function columnSections(column: MillerColumn): FileBrowserEntrySection[] {
     return currentColumnSections.value;
   }
 
-  return [{
-    id: 'all',
-    showHeader: false,
-    labelKey: null,
-    icon: 'none',
-    entries: column.entries,
-    cardHeight: 'file',
-    headerPaddingTop: 0,
-    gridLeadingPaddingTop: 0,
-  }];
+  // Same group-by as destination: transitioning a folder to ancestor
+  // must not change its section order either.
+  void recursiveAgeStore.revision;
+  return getFileBrowserEntrySections(
+    column.entries,
+    ctx.grouping.value,
+    Date.now(),
+    entry => recursiveAgeStore.getEffectiveModifiedTime(entry),
+  );
 }
 
 // Detail columns (Age/Size/Modified) in the destination column:
@@ -311,13 +352,6 @@ const visibleDetail = computed(() => resolveVisibleDetailColumns(
 const showEntryAge = computed(() => visibleDetail.value.age && dualSettings.value.ageBadgesEnabled);
 const showEntrySize = computed(() => visibleDetail.value.size);
 const showEntryModified = computed(() => visibleDetail.value.modified);
-
-const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
-  userSettingsStore.userSettings.navigator,
-  ctx.currentPath.value,
-));
-const detailSortColumn = computed(() => appliedFolderSettings.value.listSortColumn);
-const detailSortDirection = computed(() => appliedFolderSettings.value.listSortDirection);
 
 async function handleDetailHeaderSort(column: ListSortColumn) {
   if (detailSortColumn.value === column) {
@@ -445,6 +479,10 @@ async function loadAncestorColumns(paths: string[]) {
       }
 
       setSharedAncestorEntries(path, contents.entries);
+
+      if (dualSettings.value.recursiveAgeEnabled) {
+        recursiveAgeStore.requestForEntries(contents.entries);
+      }
     }
     catch {
       // Unreadable ancestor (permissions, removed drive): render it empty
@@ -648,10 +686,24 @@ function scrollToCurrentColumn(smooth = false) {
       const reducedMotion = prefersReducedMotion();
       const animate = smooth && !reducedMotion;
 
-      // Keep the active folder visible inside each ancestor column.
-      // Adjust only that column's vertical scroll: scrollIntoView would
-      // also scroll the container horizontally and pull the destination
-      // column back off the right edge. Instant when already visible.
+      // Restore each column's saved vertical scroll first (same order
+      // now, so the saved position is still the same entries), then
+      // minimal-reveal the active folder only if it is outside the
+      // viewport: visible entries never scroll-jump.
+      container
+        .querySelectorAll<HTMLElement>('.file-browser-columns-view__column')
+        .forEach((columnElement) => {
+          const path = columnElement.dataset.columnPath ?? '';
+          const entries = columnElement.querySelector<HTMLElement>(
+            '.file-browser-columns-view__column-entries',
+          );
+          const saved = columnScrollTops.get(path);
+
+          if (entries && saved !== undefined
+            && Math.abs(entries.scrollTop - saved) > 0.5) {
+            entries.scrollTop = saved;
+          }
+        });
       container
         .querySelectorAll<HTMLElement>('[data-ancestor-active="true"]')
         .forEach((element) => {
@@ -663,22 +715,16 @@ function scrollToCurrentColumn(smooth = false) {
 
           const elementRect = element.getBoundingClientRect();
           const entriesRect = entries.getBoundingClientRect();
+          const target = resolveMinimalRevealScrollTop({
+            scrollTop: entries.scrollTop,
+            viewportTop: entriesRect.top,
+            viewportBottom: entriesRect.bottom,
+            entryTop: elementRect.top,
+            entryBottom: elementRect.bottom,
+          });
 
-          if (elementRect.top < entriesRect.top) {
-            animateScrollTo(
-              entries,
-              'top',
-              entries.scrollTop + elementRect.top - entriesRect.top,
-              { reducedMotion: !animate },
-            );
-          }
-          else if (elementRect.bottom > entriesRect.bottom) {
-            animateScrollTo(
-              entries,
-              'top',
-              entries.scrollTop + elementRect.bottom - entriesRect.bottom,
-              { reducedMotion: !animate },
-            );
+          if (target !== null) {
+            animateScrollTo(entries, 'top', target, { reducedMotion: !animate });
           }
         });
 
@@ -1241,6 +1287,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               'file-browser-columns-view__column-entries--stale': column.isCurrent
                 && isShowingStaleEntries,
             }"
+            @scroll="handleColumnEntriesScroll(column, $event)"
             @click.self="handleAncestorColumnClick(column, $event)"
             @contextmenu.self="ctx.handleBackgroundContextMenu(column.path, 'columns')"
           >
