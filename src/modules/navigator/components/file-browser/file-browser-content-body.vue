@@ -102,6 +102,8 @@ function showLoadingSkeleton(): boolean {
 .file-browser__content-body {
   display: flex;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
@@ -118,6 +120,9 @@ function showLoadingSkeleton(): boolean {
 
 .file-browser__entries-container {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;

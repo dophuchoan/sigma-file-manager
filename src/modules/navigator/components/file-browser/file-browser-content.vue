@@ -216,11 +216,17 @@ function handleViewportScroll(event: Event) {
    scrollTop is a no-op. Pin the height chain for columns layout. */
 
 .file-browser__content--columns :global(.file-browser__scroll-area-viewport > div) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 100%;
   min-height: 0;
 }
 
 .file-browser__content--columns .file-browser__content-inner {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 100%;
   min-height: 0;
 }

@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { sortFileBrowserEntries } from '../file-browser-sort';
 import {
-  COLUMN_COLLAPSED_WIDTH,
   COLUMN_CURRENT_WIDTH,
   COLUMN_CURRENT_NARROW_MIN_WIDTH,
   getColumnAncestorPaths,
@@ -235,17 +234,20 @@ describe('resolveColumnLayout', () => {
 
   it('collapses older ancestors of a deep path, nearest ones stay full', () => {
     // C:/Sandbox/Sandbox/NukeBox/user/all/ONYX = 7 columns in a 1100px pane.
+    // Destination reserved first (520), ancestors share the other 580:
+    // four full at 128 and two strips, nothing hidden.
     expect(states(7, 1100)).toEqual([
       'collapsed',
       'collapsed',
-      'collapsed',
+      'ancestor',
       'ancestor',
       'ancestor',
       'ancestor',
       'current',
     ]);
-    expect(resolveColumnLayout(7, 1100)[0].width).toBe(COLUMN_COLLAPSED_WIDTH);
-    expect(totalWidth(7, 1100)).toBeLessThanOrEqual(1100);
+    expect(resolveColumnLayout(7, 1100).map(item => item.width))
+      .toEqual([34, 34, 128, 128, 128, 128, 520]);
+    expect(totalWidth(7, 1100)).toBe(1100);
   });
 
   it('never keeps more than four ancestors full, however wide the pane', () => {
@@ -253,22 +255,56 @@ describe('resolveColumnLayout', () => {
     expect(states(10, 2400).filter(state => state === 'collapsed')).toHaveLength(5);
   });
 
-  it('shrinks the current column toward its narrow floor before collapsing the nearest two ancestors', () => {
+  it('reserves the destination first and shrinks ancestors before it', () => {
+    // 900px deep path: destination keeps its full 520, ancestors
+    // shrink to 122 and older ones strip, instead of the destination
+    // giving up width to keep ancestors at their old minimum.
     const layout = resolveColumnLayout(7, 900);
 
-    expect(layout.filter(item => item.state === 'ancestor')).toHaveLength(2);
-    expect(layout.at(-1)).toEqual({
-      state: 'current',
-      width: 484,
-    });
-    expect(totalWidth(7, 900)).toBeLessThanOrEqual(900);
+    expect(layout.map(item => item.width)).toEqual([34, 34, 34, 34, 122, 122, 520]);
+    expect(layout.at(-1)?.width).toBe(COLUMN_CURRENT_WIDTH);
+    expect(totalWidth(7, 900)).toBe(900);
   });
 
-  it('fits a split/narrow pane by collapsing ancestors, current column at its floor', () => {
-    const layout = resolveColumnLayout(4, 560);
+  it('hides the oldest ancestors before shrinking the destination', () => {
+    // 560px: destination 520 plus one nearest strip, older hidden.
+    expect(resolveColumnLayout(4, 560)).toEqual([
+      {
+        state: 'hidden',
+        width: 0,
+      },
+      {
+        state: 'hidden',
+        width: 0,
+      },
+      {
+        state: 'collapsed',
+        width: 40,
+      },
+      {
+        state: 'current',
+        width: 520,
+      },
+    ]);
+    // 700px: nearest ancestor stays full at 112, older ones strip.
+    expect(resolveColumnLayout(4, 700).map(item => item.width))
+      .toEqual([34, 34, 112, 520]);
+    expect(totalWidth(4, 700)).toBe(700);
+  });
 
-    expect(layout.at(-1)?.width).toBeGreaterThanOrEqual(COLUMN_CURRENT_NARROW_MIN_WIDTH);
-    expect(totalWidth(4, 560)).toBeLessThanOrEqual(560);
+  it('shrinks the destination only when the pane is narrower than it', () => {
+    // 480px pane: destination 446 plus one nearest strip, rest hidden.
+    expect(resolveColumnLayout(7, 480).map(item => item.width))
+      .toEqual([0, 0, 0, 0, 0, 34, 446]);
+    expect(states(7, 480)).toEqual([
+      'hidden', 'hidden', 'hidden', 'hidden', 'hidden', 'collapsed', 'current',
+    ]);
+    // Floor: 354px = 320 destination + 34 strip; below that the
+    // destination takes the whole pane alone, never cut off.
+    expect(resolveColumnLayout(7, 354).at(-1)?.width)
+      .toBe(COLUMN_CURRENT_NARROW_MIN_WIDTH);
+    expect(resolveColumnLayout(7, 353).at(-1)?.width).toBe(353);
+    expect(states(7, 353).filter(state => state !== 'hidden')).toEqual(['current']);
   });
 
   it('still gives the current column the whole pane when the pane is below the floor', () => {
@@ -276,12 +312,26 @@ describe('resolveColumnLayout', () => {
       state: 'current',
       width: 300,
     }]);
-    // Deep path in a tiny pane: strips overflow left (scrollable), but the
-    // current column itself is exactly pane-width, never cut off.
     expect(resolveColumnLayout(7, 300).at(-1)).toEqual({
       state: 'current',
       width: 300,
     });
+    expect(totalWidth(7, 300)).toBe(300);
+  });
+
+  it('respects a custom destination width when space allows', () => {
+    const options = { destinationWidth: 720 };
+
+    expect(resolveColumnLayout(4, 1000, options).at(-1)?.width).toBe(720);
+    expect(resolveColumnLayout(4, 800, options).map(item => item.width))
+      .toEqual([0, 34, 46, 720]);
+    // Pane narrower than the setting: shrink toward the floor with
+    // one strip, oldest ancestors hidden.
+    expect(resolveColumnLayout(4, 700, options).map(item => item.width))
+      .toEqual([0, 0, 34, 666]);
+    const small = { destinationWidth: 380 };
+    expect(resolveColumnLayout(4, 500, small).map(item => item.width))
+      .toEqual([0, 0, 120, 380]);
   });
 
   it('defaults to the nearest three ancestors full before the pane is measured', () => {
@@ -297,23 +347,27 @@ describe('resolveColumnLayout', () => {
     expect(resolveColumnLayout(7, 0).at(-1)?.width).toBe(COLUMN_CURRENT_WIDTH);
   });
 
-  it('keeps the current column fully visible across widths for a deep path', () => {
-    for (const containerWidth of [480, 640, 800, 1000, 1280, 1600]) {
-      const layout = resolveColumnLayout(7, containerWidth);
-      const current = layout.at(-1);
+  it('keeps the destination fully visible at every width and depth', () => {
+    for (const depth of [1, 2, 3, 4, 7, 12]) {
+      for (let containerWidth = 240; containerWidth <= 2000; containerWidth += 37) {
+        const layout = resolveColumnLayout(depth, containerWidth);
+        const current = layout.at(-1);
 
-      expect(current?.state).toBe('current');
-      expect(current?.width).toBeGreaterThanOrEqual(
-        Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, containerWidth),
-      );
-      // Either everything fits, or only collapsed strips overflow to the
-      // left of a current column that fits the pane on its own.
-      const overflows = totalWidth(7, containerWidth) > containerWidth;
-      const onlyStripsOverflow = !overflows
-        || layout.slice(0, -1).every(item => item.state === 'collapsed');
-
-      expect(onlyStripsOverflow).toBe(true);
-      expect(current?.width).toBeLessThanOrEqual(containerWidth);
+        expect(current?.state).toBe('current');
+        // Never wider than the pane, never below the usable floor
+        // unless the pane itself is, and the strip never overflows:
+        // live resize cannot cut the destination off on the right.
+        expect(current?.width).toBeLessThanOrEqual(containerWidth);
+        expect(current?.width).toBeGreaterThanOrEqual(
+          Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, containerWidth),
+        );
+        expect(totalWidth(depth, containerWidth)).toBeLessThanOrEqual(containerWidth);
+        // Hidden ancestors are always the oldest prefix; the visible
+        // ancestors are the nearest suffix.
+        const firstVisible = layout.findIndex(item => item.state !== 'hidden');
+        expect(layout.slice(firstVisible).every(item => item.state !== 'hidden'))
+          .toBe(true);
+      }
     }
   });
 });

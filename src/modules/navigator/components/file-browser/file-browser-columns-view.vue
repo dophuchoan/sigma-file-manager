@@ -294,6 +294,13 @@ const columns = computed<MillerColumn[]>(() => {
   });
 });
 
+// Hidden oldest ancestors (narrow pane, destination reserved first)
+// are not rendered at all: rendering them at width 0 would still let
+// their min-content push the destination off the right edge.
+const visibleColumns = computed(() => columns.value.filter(
+  column => column.state !== 'hidden',
+));
+
 // The current column width is fixed by the layout util, so detail columns
 // drop out based on that width alone (narrow pane) instead of depth.
 const currentColumnWidth = computed(() => columns.value.at(-1)?.width ?? 0);
@@ -561,7 +568,19 @@ function capturePendingFlip(nextPaths: string[]) {
   // widths, so rapid clicks retarget from the visual position), then
   // cancel the old animation and lift exiting columns out as clones.
   const previousRects = captureColumnRects(container);
-  const nextDisplayPaths = new Set(displayPathsFor(nextPaths));
+  const nextDisplayPathsList = displayPathsFor(nextPaths);
+  const nextLayout = resolveColumnLayout(
+    nextDisplayPathsList.length,
+    containerWidth.value,
+    {
+      destinationWidth: dualSettings.value.destinationWidth,
+      maxAncestorColumns: dualSettings.value.maxAncestorColumns,
+      stripWidth: dualSettings.value.stripWidth,
+    },
+  );
+  const nextDisplayPaths = new Set(
+    nextDisplayPathsList.filter((_, index) => nextLayout[index].state !== 'hidden'),
+  );
   const ghosts = new Map<string, HTMLElement>();
 
   for (const element of columnElements(container)) {
@@ -811,13 +830,20 @@ watch(containerRef, (container) => {
     const width = entries[0]?.contentRect.width ?? 0;
 
     if (Math.abs(width - containerWidth.value) > 0.5) {
+      const shrank = width < containerWidth.value;
       containerWidth.value = width;
 
-      // A resize during the page-slide (info panel reacting to the
-      // double-click selection/open) used to cancel the FLIP and snap
-      // to the final layout: the visible flash. Let the slide finish
-      // at the new natural widths instead of cancelling it.
-      if (!flipAnimations.length) {
+      // Growing during the page-slide (info panel reacting to the
+      // double-click selection/open) lets the slide finish at the new
+      // natural widths; cancelling it snapped and flashed. Shrinking
+      // live must re-pin the destination immediately, though: the
+      // in-flight width animation would cut it off on the right.
+      if (shrank && flipAnimations.length) {
+        cancelColumnFlip();
+        flipEntriesHold.value = false;
+        scrollToCurrentColumn();
+      }
+      else if (!flipAnimations.length) {
         scrollToCurrentColumn();
       }
     }
@@ -1092,7 +1118,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
       @wheel="handleColumnsWheel"
     >
       <section
-        v-for="column in columns"
+        v-for="column in visibleColumns"
         :key="column.path"
         class="file-browser-columns-view__column"
         :class="{
@@ -1412,6 +1438,9 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
 .file-browser-columns-view-wrap {
   position: relative;
   display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
@@ -1666,8 +1695,9 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
 }
 
 .file-browser-columns-view__entry--current .file-browser-columns-view__entry-name {
-  /* Filename first: generous minimum, flexes before info columns. */
-  min-width: 180px;
+  /* Filename first: generous minimum, flexes before info columns,
+     but never wider than the destination column itself. */
+  min-width: min(180px, calc(100% - 40px));
 }
 
 .file-browser-columns-view__entry-name {

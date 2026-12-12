@@ -134,70 +134,74 @@ export function isActiveColumnEntry(entryPath: string, nextColumnPath: string): 
 /** Default width of a full ancestor column before the pane is measured. */
 export const COLUMN_ANCESTOR_WIDTH = 164;
 
-/** Minimum width of a full ancestor column; older ones collapse below this. */
-export const COLUMN_ANCESTOR_MIN_WIDTH = 140;
+/**
+ * Minimum width of a full ancestor column. Ancestors shrink to this
+ * before older ones collapse to strips or hide entirely; the
+ * destination column never gives up width to keep ancestors wider.
+ */
+export const COLUMN_ANCESTOR_MIN_WIDTH = 110;
 
 /** Width of a collapsed older-ancestor strip (vertical label, click to go). */
 export const COLUMN_COLLAPSED_WIDTH = 34;
 
 /**
- * Fixed width of the current (destination) column. It does not flex with
- * depth: a shallow path and a deep path show the destination at the same
- * size pinned to the right edge, and the ancestor columns share whatever
- * width remains. This keeps the eye's focus area stable while navigating.
+ * Preferred width of the current (destination) column, reserved FIRST
+ * whenever the pane allows, independent of depth. Ancestor columns
+ * share only the width that remains.
  */
 export const COLUMN_CURRENT_WIDTH = 520;
 
 /**
- * Floor for the current column in a narrow pane (split view, info panel
- * open). The current column shrinks from {@link COLUMN_CURRENT_WIDTH}
- * toward this before the nearest ancestors are collapsed, so it always
- * fits fully at the right edge.
+ * Usable floor for the destination column. It shrinks below its
+ * preferred width only when the pane itself is narrower than that
+ * width, and ancestors collapse/hide before it goes below this floor
+ * (a pane narrower than the floor gives the destination everything).
  */
-export const COLUMN_CURRENT_NARROW_MIN_WIDTH = 380;
+export const COLUMN_CURRENT_NARROW_MIN_WIDTH = 320;
 
 /** At most this many nearest ancestors stay full; older ones collapse. */
 export const COLUMN_MAX_FULL_ANCESTORS = 4;
 
-/** Keep at least this many nearest ancestors full when space allows. */
-export const COLUMN_MIN_FULL_ANCESTORS = 2;
-
-export type ColumnLayoutState = 'collapsed' | 'ancestor' | 'current';
+export type ColumnLayoutState = 'hidden' | 'collapsed' | 'ancestor' | 'current';
 
 export interface ColumnLayoutItem {
   state: ColumnLayoutState;
-  /** Fixed rendered width of this column. */
+  /** Fixed rendered width of this column (0 when hidden). */
   width: number;
 }
 
-/**
- * Decides, per Miller column, whether it is collapsed to a slim strip, a
- * full ancestor, or the current destination column, and at what width.
- *
- * Width rule (OneCommander style):
- * 1. The current column is fixed at {@link COLUMN_CURRENT_WIDTH} whenever
- *    the pane allows, independent of depth.
- * 2. Full ancestor columns share the remaining width equally (nearest
- *    {@link COLUMN_MAX_FULL_ANCESTORS} at most, each at least
- *    {@link COLUMN_ANCESTOR_MIN_WIDTH}); older ancestors collapse to
- *    {@link COLUMN_COLLAPSED_WIDTH} strips.
- * 3. In a narrow pane the current column shrinks toward
- *    {@link COLUMN_CURRENT_NARROW_MIN_WIDTH} before the nearest
- *    {@link COLUMN_MIN_FULL_ANCESTORS} ancestors collapse.
- *
- * Examples on a 1400px pane: depth 2 -> [880, 520], depth 4 ->
- * [293, 293, 294, 520], depth 7 -> [34, 34, 203, 203, 203, 203, 520].
- *
- * `containerWidth` <= 0 means "not measured yet": assume the nearest three
- * ancestors full at the default width and let the first ResizeObserver
- * pass correct it.
- */
 export interface ColumnLayoutOptions {
   destinationWidth?: number;
   maxAncestorColumns?: number;
   stripWidth?: number;
 }
 
+/**
+ * Decides, per Miller column, whether it is hidden, collapsed to a slim
+ * strip, a full ancestor, or the current destination column, and at
+ * what width.
+ *
+ * Destination-first rule (OneCommander style): the destination column
+ * is reserved first at its preferred width and always sits fully
+ * visible at the pane's right edge. Ancestors share the remaining
+ * width: nearest ones stay full (shrinking to
+ * {@link COLUMN_ANCESTOR_MIN_WIDTH}), older ones collapse to strips,
+ * and the oldest hide entirely before the destination shrinks. Only a
+ * pane narrower than the preferred destination width shrinks it, down
+ * to {@link COLUMN_CURRENT_NARROW_MIN_WIDTH} plus one nearest strip;
+ * below that the destination takes the whole pane alone. The summed
+ * width never exceeds a measured pane, so resizing live can never cut
+ * the destination off on the right.
+ *
+ * Examples: depth 7 on 1400px -> [34, 34, 203, 203, 203, 203, 520];
+ * depth 7 on 900px -> [34, 34, 34, 34, 122, 122, 520]; depth 4 on
+ * 560px -> [hidden, hidden, 40, 520]; depth 7 on 480px ->
+ * [hidden x5, 34, 446]; depth 7 on 300px -> [hidden x6, 300].
+ *
+ * `containerWidth` <= 0 means "not measured yet": assume the nearest
+ * three ancestors full at the default width and let the first
+ * ResizeObserver pass correct it.
+ */
 export function resolveColumnLayout(
   columnCount: number,
   containerWidth: number,
@@ -206,7 +210,6 @@ export function resolveColumnLayout(
   const destinationWidth = options.destinationWidth ?? COLUMN_CURRENT_WIDTH;
   const maxAncestorColumns = options.maxAncestorColumns ?? COLUMN_MAX_FULL_ANCESTORS;
   const stripWidth = options.stripWidth ?? COLUMN_COLLAPSED_WIDTH;
-  const narrowMinWidth = Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, destinationWidth);
 
   if (columnCount <= 0) {
     return [];
@@ -215,77 +218,106 @@ export function resolveColumnLayout(
   const ancestorCount = columnCount - 1;
   const measured = Number.isFinite(containerWidth) && containerWidth > 0;
 
-  let fullAncestors: number;
-  let currentWidth: number;
-  let ancestorWidths: number[] = [];
-
   if (!measured) {
-    fullAncestors = Math.min(3, ancestorCount);
-    currentWidth = destinationWidth;
-    ancestorWidths = Array.from({ length: fullAncestors }, () => COLUMN_ANCESTOR_WIDTH);
-  }
-  else if (ancestorCount === 0) {
-    fullAncestors = 0;
-    currentWidth = Math.min(destinationWidth, containerWidth);
-  }
-  else {
-    const maxFull = Math.min(maxAncestorColumns, ancestorCount);
-    const minFull = Math.min(COLUMN_MIN_FULL_ANCESTORS, ancestorCount);
+    const fullAncestors = Math.min(3, ancestorCount);
 
-    function ancestorMinWidth(full: number): number {
-      return (ancestorCount - full) * stripWidth
-        + full * COLUMN_ANCESTOR_MIN_WIDTH;
-    }
-
-    function largestFitting(current: number): number | null {
-      for (let full = maxFull; full >= 0; full--) {
-        if (ancestorMinWidth(full) + current <= containerWidth) {
-          return full;
-        }
+    return Array.from({ length: columnCount }, (_, index) => {
+      if (index === columnCount - 1) {
+        return {
+          state: 'current' as const,
+          width: destinationWidth,
+        };
       }
 
-      return null;
+      return index >= ancestorCount - fullAncestors
+        ? {
+            state: 'ancestor' as const,
+            width: COLUMN_ANCESTOR_WIDTH,
+          }
+        : {
+            state: 'collapsed' as const,
+            width: stripWidth,
+          };
+    });
+  }
+
+  // Reserve the destination first. It only shrinks when the pane is
+  // narrower than its preferred width, keeping one nearest strip
+  // beside it down to the usable floor.
+  let currentWidth: number;
+
+  if (containerWidth >= destinationWidth || ancestorCount === 0) {
+    currentWidth = Math.min(destinationWidth, containerWidth);
+  }
+  else if (containerWidth >= COLUMN_CURRENT_NARROW_MIN_WIDTH + stripWidth) {
+    currentWidth = containerWidth - stripWidth;
+  }
+  else {
+    currentWidth = containerWidth;
+  }
+
+  const budget = Math.max(0, containerWidth - currentWidth);
+  const maxFull = Math.min(maxAncestorColumns, ancestorCount);
+
+  // Choose full/strip counts inside the ancestor budget: maximize how
+  // many ancestors stay visible, then how many of them are full. When
+  // at least one full ancestor fits, the nearest one always stays
+  // full instead of trading it for extra strips.
+  let fullAncestors = 0;
+  let stripAncestors = 0;
+  let bestScore = -1;
+
+  for (let full = 0; full <= maxFull; full++) {
+    const fullWidth = full * COLUMN_ANCESTOR_MIN_WIDTH;
+
+    if (fullWidth > budget) {
+      break;
     }
 
-    const preferred = largestFitting(destinationWidth);
-
-    if (preferred !== null && preferred >= minFull) {
-      fullAncestors = preferred;
-      currentWidth = destinationWidth;
-    }
-    else {
-      // Preserve the nearest ancestors by shrinking the current column
-      // toward its narrow floor; never trade its width for more than the
-      // minimum full ancestors, though.
-      const narrow = largestFitting(narrowMinWidth);
-      fullAncestors = narrow === null
-        ? 0
-        : Math.max(preferred ?? 0, Math.min(narrow, minFull));
-      currentWidth = Math.min(
-        destinationWidth,
-        Math.max(
-          Math.min(narrowMinWidth, containerWidth),
-          containerWidth - ancestorMinWidth(fullAncestors),
-        ),
-      );
+    if (full === 0 && budget >= COLUMN_ANCESTOR_MIN_WIDTH && ancestorCount > 0) {
+      continue;
     }
 
-    // Full ancestors share the remaining width equally; the few leftover
-    // pixels from integer division go to the nearest ancestors.
-    if (fullAncestors > 0) {
-      const remaining = containerWidth - currentWidth
-        - (ancestorCount - fullAncestors) * stripWidth;
-      const baseWidth = Math.max(
-        COLUMN_ANCESTOR_MIN_WIDTH,
-        Math.floor(remaining / fullAncestors),
-      );
-      const leftover = remaining - baseWidth * fullAncestors;
-      ancestorWidths = Array.from({ length: fullAncestors }, (_, index) => (
-        baseWidth + (index >= fullAncestors - leftover ? 1 : 0)
-      ));
+    const strips = Math.min(
+      ancestorCount - full,
+      Math.floor((budget - fullWidth) / stripWidth),
+    );
+    const score = (full + strips) * 100 + full;
+
+    if (score > bestScore) {
+      bestScore = score;
+      fullAncestors = full;
+      stripAncestors = strips;
     }
   }
 
+  const hiddenAncestors = ancestorCount - fullAncestors - stripAncestors;
+  const ancestorWidths: number[] = [];
+
+  if (fullAncestors > 0) {
+    // Full ancestors share what the strips leave; leftover pixels from
+    // integer division go to the nearest ancestors.
+    const remaining = budget - stripAncestors * stripWidth;
+    const baseWidth = Math.floor(remaining / fullAncestors);
+    const leftover = remaining - baseWidth * fullAncestors;
+
+    for (let index = 0; index < fullAncestors; index++) {
+      ancestorWidths.push(baseWidth + (index >= fullAncestors - leftover ? 1 : 0));
+    }
+  }
+
+  const stripWidths: number[] = Array.from(
+    { length: stripAncestors },
+    () => stripWidth,
+  );
+
+  if (fullAncestors === 0 && stripAncestors > 0) {
+    // No full ancestor to absorb the leftover budget: widen the
+    // nearest strip so the strip still fills up to the destination.
+    stripWidths[stripAncestors - 1] += budget - stripAncestors * stripWidth;
+  }
+
+  let stripIndex = 0;
   let fullIndex = 0;
 
   return Array.from({ length: columnCount }, (_, index) => {
@@ -296,19 +328,27 @@ export function resolveColumnLayout(
       };
     }
 
-    // Full ancestors are the ones nearest the current column (rightmost).
-    if (index >= ancestorCount - fullAncestors) {
-      const width = ancestorWidths[fullIndex] ?? COLUMN_ANCESTOR_WIDTH;
-      fullIndex++;
+    if (index < hiddenAncestors) {
       return {
-        state: 'ancestor' as const,
+        state: 'hidden' as const,
+        width: 0,
+      };
+    }
+
+    if (index < hiddenAncestors + stripAncestors) {
+      const width = stripWidths[stripIndex] ?? stripWidth;
+      stripIndex++;
+      return {
+        state: 'collapsed' as const,
         width,
       };
     }
 
+    const width = ancestorWidths[fullIndex] ?? COLUMN_ANCESTOR_WIDTH;
+    fullIndex++;
     return {
-      state: 'collapsed' as const,
-      width: stripWidth,
+      state: 'ancestor' as const,
+      width,
     };
   });
 }
