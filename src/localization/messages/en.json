@@ -1204,7 +1204,9 @@
     "executableDropDescription": "The following program will be launched:",
     "executableDropFiles": "With {count} dropped file(s) as arguments:",
     "executableDropRun": "Run",
-    "executableDropFailed": "Failed to launch program"
+    "executableDropFailed": "Failed to launch program",
+    "editPathTooltip": "Click empty header area to edit path",
+    "invalidPath": "Invalid path"
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",

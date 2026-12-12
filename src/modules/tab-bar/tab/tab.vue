@@ -45,6 +45,7 @@ import {
 import { useShortcutsStore, type ShortcutId } from '@/stores/runtime/shortcuts';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
 import { resolveAliasDisplayName } from '@/utils/alias';
+import { prefetchTabEntries } from '@/modules/navigator/components/file-browser/utils/tab-prefetch';
 
 interface Props {
   tabGroup: Tab[];
@@ -253,7 +254,22 @@ function handleTabMouseDown(event: MouseEvent) {
   }
 }
 
+let tabPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
+
 function handleTabMouseEnter() {
+  // Warm the tab's entries/ancestor columns on hover intent so the
+  // click paints from cache instead of reloading the tab.
+  if (!isActive.value && props.tabGroup.length > 0) {
+    if (tabPrefetchTimer) {
+      clearTimeout(tabPrefetchTimer);
+    }
+
+    tabPrefetchTimer = setTimeout(() => {
+      tabPrefetchTimer = null;
+      props.tabGroup.forEach(tab => prefetchTabEntries(tab));
+    }, 120);
+  }
+
   if (!isFileBrowserDragActive.value || props.tabGroup.length === 0) {
     return;
   }
@@ -270,6 +286,11 @@ function handleTabMouseEnter() {
 function handleTabMouseLeave() {
   isDragOver.value = false;
   stopDragHoverOpenTimer();
+
+  if (tabPrefetchTimer) {
+    clearTimeout(tabPrefetchTimer);
+    tabPrefetchTimer = null;
+  }
 }
 
 function handleTabMouseUp(event: MouseEvent) {

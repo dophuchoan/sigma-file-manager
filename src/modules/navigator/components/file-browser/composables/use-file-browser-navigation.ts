@@ -46,6 +46,7 @@ import {
   createDefaultDirectoryResolveInput,
   resolveDefaultDirectory,
 } from '@/utils/resolve-default-directory';
+import { areDirEntriesEquivalent } from '@/modules/navigator/components/file-browser/utils/dir-entries-signature';
 import {
   DIR_CHANGE_EVENT,
   DIR_WATCHER_DEBOUNCE_MS,
@@ -424,7 +425,18 @@ export function useFileBrowserNavigation(
     }
 
     primeDirectoryMetadataCaches(result, readOptions);
-    dirContents.value = result;
+
+    // Keep the painted entries identity when a reload returns the same
+    // contents (cached tab restore): replacing the array re-renders
+    // every row for no visual change.
+    if (!(
+      dirContents.value
+      && normalizePath(dirContents.value.path) === normalizePath(result.path)
+      && areDirEntriesEquivalent(dirContents.value.entries, result.entries)
+    )) {
+      dirContents.value = result;
+    }
+
     currentPath.value = result.path;
     pathInput.value = result.path;
 
@@ -432,7 +444,10 @@ export function useFileBrowserNavigation(
 
     if (currentTab) {
       currentTab.path = result.path;
-      currentTab.dirEntries = result.entries;
+
+      if (!areDirEntriesEquivalent(currentTab.dirEntries, result.entries)) {
+        currentTab.dirEntries = result.entries;
+      }
 
       if (options.updateTabName) {
         currentTab.name = isVirtualLocationPath(result.path)
@@ -532,6 +547,14 @@ export function useFileBrowserNavigation(
       }
 
       const visibleResult = omitTemporaryRenameEntries(result);
+
+      // Background refresh after tab re-activation: unchanged contents
+      // keep the existing identity, so the restored tab does not
+      // re-render its rows a second time.
+      if (areDirEntriesEquivalent(dirContents.value?.entries, visibleResult.entries)) {
+        return;
+      }
+
       invalidateDirectoryLinkMetadata(visibleResult);
       invalidateDirectoryItemCounts(visibleResult);
       primeDirectoryMetadataCaches(visibleResult, readOptions);

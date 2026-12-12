@@ -5,7 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import {
-  computed, nextTick, onBeforeUnmount, ref, watch,
+  computed, markRaw, nextTick, onBeforeUnmount, ref, watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronRightIcon } from '@lucide/vue';
@@ -27,9 +27,16 @@ import {
   type DetailColumnId,
 } from './utils/detail-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { invoke } from '@tauri-apps/api/core';
+import { toast, ToastStatic } from '@/components/ui/toaster';
 import { resolveDirectoryContents } from '@/utils/virtual-locations';
+import { classifyColumnHeaderClick } from './utils/column-header-path-editor';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
+import {
+  setSharedAncestorEntries,
+  sharedAncestorEntriesCache,
+} from './utils/shared-ancestor-entries-cache';
 import QuickAccessDriveRows from '@/modules/nav-sidebar/components/quick-access-drive-rows.vue';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import FileBrowserEntryAgeBadge from './file-browser-entry-age-badge.vue';
@@ -76,7 +83,9 @@ const { t } = useI18n();
 
 const containerRef = ref<HTMLElement | null>(null);
 const containerWidth = ref(0);
-const ancestorEntriesCache = ref(new Map<string, DirEntry[]>());
+// Shared across tabs/panes (OneCommander keep-alive model): switching
+// tabs must not re-read every ancestor directory.
+const ancestorEntriesCache = sharedAncestorEntriesCache;
 let loadGeneration = 0;
 let resizeObserver: ResizeObserver | null = null;
 
@@ -175,7 +184,7 @@ const sortedAncestorCache = new Map<string, {
 }>();
 
 function sortedAncestorEntries(path: string): DirEntry[] {
-  const source = ancestorEntriesCache.value.get(path) ?? [];
+  const source = ancestorEntriesCache.get(path) ?? [];
   const cached = sortedAncestorCache.get(path);
 
   if (cached && cached.source === source && cached.showHidden === showHiddenFiles.value) {
@@ -401,7 +410,7 @@ function getEntrySizeDisplay(entry: DirEntry): string {
 
 async function loadAncestorColumns(paths: string[]) {
   const generation = ++loadGeneration;
-  const missingPaths = paths.slice(0, -1).filter(path => path !== LOCATIONS_VIRTUAL_PATH && !ancestorEntriesCache.value.has(path));
+  const missingPaths = paths.slice(0, -1).filter(path => path !== LOCATIONS_VIRTUAL_PATH && !ancestorEntriesCache.has(path));
 
   await Promise.all(missingPaths.map(async (path) => {
     try {
@@ -411,17 +420,13 @@ async function loadAncestorColumns(paths: string[]) {
         return;
       }
 
-      const nextCache = new Map(ancestorEntriesCache.value);
-      nextCache.set(path, contents.entries);
-      ancestorEntriesCache.value = nextCache;
+      setSharedAncestorEntries(path, contents.entries);
     }
     catch {
       // Unreadable ancestor (permissions, removed drive): render it empty
       // instead of failing the whole columns view.
       if (generation === loadGeneration) {
-        const nextCache = new Map(ancestorEntriesCache.value);
-        nextCache.set(path, []);
-        ancestorEntriesCache.value = nextCache;
+        setSharedAncestorEntries(path, []);
       }
     }
   }));
@@ -695,9 +700,7 @@ watch(() => ctx.entries.value, (entries) => {
   const paths = columnPaths.value;
 
   if (paths && entries.length > 0) {
-    const nextCache = new Map(ancestorEntriesCache.value);
-    nextCache.set(ctx.currentPath.value, entries);
-    ancestorEntriesCache.value = nextCache;
+    setSharedAncestorEntries(ctx.currentPath.value, entries);
   }
 
   if (paths && paths.length > 1) {
@@ -708,15 +711,13 @@ watch(() => ctx.entries.value, (entries) => {
 // Prefetch a folder's entries on hover so opening it (and its later
 // life as an ancestor column) has content ready before the slide.
 function handleEntryMouseEnter(entry: DirEntry) {
-  if (!entry.is_dir || ancestorEntriesCache.value.has(entry.path)) {
+  if (!entry.is_dir || ancestorEntriesCache.has(entry.path)) {
     return;
   }
 
   void resolveDirectoryContents(entry.path)
     .then((contents) => {
-      const nextCache = new Map(ancestorEntriesCache.value);
-      nextCache.set(entry.path, contents.entries);
-      ancestorEntriesCache.value = nextCache;
+      setSharedAncestorEntries(entry.path, contents.entries);
     })
     .catch(() => {});
 }
@@ -857,6 +858,93 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   void ctx.navigateToPath(column.path);
 }
 
+// Inline path editor over the header row: clicking the empty header
+// background opens it prefilled with the destination path (selected,
+// ready to copy), Enter navigates, Esc/blur cancels. Ancestor name,
+// sort headers and resize handles keep their own clicks.
+const isPathEditorOpen = ref(false);
+const pathEditorDraft = ref('');
+const pathEditorInputRef = ref<HTMLInputElement | null>(null);
+let pathEditorSubmitting = false;
+
+function openPathEditor() {
+  pathEditorDraft.value = ctx.currentPath.value;
+  isPathEditorOpen.value = true;
+  void nextTick(() => {
+    pathEditorInputRef.value?.focus();
+    pathEditorInputRef.value?.select();
+  });
+}
+
+function closePathEditor() {
+  isPathEditorOpen.value = false;
+}
+
+function handleHeaderRowClick(event: MouseEvent): boolean {
+  if (classifyColumnHeaderClick(event.target) === 'path-editor') {
+    event.preventDefault();
+    event.stopPropagation();
+    openPathEditor();
+    return true;
+  }
+
+  return false;
+}
+
+async function submitPathEditor() {
+  const target = pathEditorDraft.value.trim();
+
+  if (!target || pathEditorSubmitting) {
+    return;
+  }
+
+  if (target === ctx.currentPath.value) {
+    closePathEditor();
+    return;
+  }
+
+  pathEditorSubmitting = true;
+
+  try {
+    await resolveDirectoryContents(target);
+    closePathEditor();
+    await ctx.navigateToPath(target);
+  }
+  catch {
+    // Not a directory: a pasted file path opens the file, anything
+    // else is invalid and the editor stays open for correction.
+    let isFile = false;
+
+    try {
+      isFile = await invoke<boolean>('path_exists', { path: target });
+    }
+    catch {
+      isFile = false;
+    }
+
+    if (isFile) {
+      closePathEditor();
+      await ctx.openFile(target);
+      return;
+    }
+
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: t('fileBrowser.invalidPath'),
+          description: target,
+        },
+      },
+      duration: 3000,
+    });
+    pathEditorInputRef.value?.focus();
+    pathEditorInputRef.value?.select();
+  }
+  finally {
+    pathEditorSubmitting = false;
+  }
+}
+
 function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   // Clicking an ancestor level itself — its header ("TMP", "D:") or the
   // empty area below its entries, not a folder entry — expands that level
@@ -883,287 +971,344 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   <FileBrowserListView v-if="!isColumnsSupported" />
   <div
     v-else
-    ref="containerRef"
-    class="file-browser-columns-view"
-    data-e2e-root="file-browser-columns"
-    @contextmenu.self="ctx.handleBackgroundContextMenu"
-    @wheel="handleColumnsWheel"
+    class="file-browser-columns-view-wrap"
   >
-    <section
-      v-for="column in columns"
-      :key="column.path"
-      class="file-browser-columns-view__column"
-      :class="{
-        'file-browser-columns-view__column--current': column.isCurrent,
-        'file-browser-columns-view__column--ancestor': !column.isCurrent
-          && column.state !== 'collapsed',
-        'file-browser-columns-view__column--collapsed': column.state === 'collapsed',
-      }"
-      :style="columnStyle(column)"
-      :data-column-path="column.path"
-      :data-column-state="column.state"
-      @click.self="handleAncestorColumnClick(column, $event)"
+    <div
+      ref="containerRef"
+      class="file-browser-columns-view"
+      data-e2e-root="file-browser-columns"
+      @contextmenu.self="ctx.handleBackgroundContextMenu"
+      @wheel="handleColumnsWheel"
     >
-      <button
-        v-if="column.state === 'collapsed'"
-        type="button"
-        class="file-browser-columns-view__collapsed-strip"
-        :title="column.path"
-        @click="handleCollapsedColumnClick(column)"
+      <section
+        v-for="column in columns"
+        :key="column.path"
+        class="file-browser-columns-view__column"
+        :class="{
+          'file-browser-columns-view__column--current': column.isCurrent,
+          'file-browser-columns-view__column--ancestor': !column.isCurrent
+            && column.state !== 'collapsed',
+          'file-browser-columns-view__column--collapsed': column.state === 'collapsed',
+        }"
+        :style="columnStyle(column)"
+        :data-column-path="column.path"
+        :data-column-state="column.state"
+        @click.self="handleAncestorColumnClick(column, $event)"
       >
-        <span class="file-browser-columns-view__collapsed-label">
-          {{ getPathDisplayName(column.path) }}
-        </span>
-        <ChevronRightIcon
-          :size="12"
-          class="file-browser-columns-view__collapsed-chevron"
-        />
-      </button>
-      <template v-else>
         <button
-          v-if="!column.isCurrent"
+          v-if="column.state === 'collapsed'"
           type="button"
-          class="file-browser-columns-view__column-header file-browser-columns-view__column-header--ancestor"
+          class="file-browser-columns-view__collapsed-strip"
           :title="column.path"
-          @click="handleAncestorColumnClick(column)"
+          @click="handleCollapsedColumnClick(column)"
         >
-          <span class="file-browser-columns-view__column-header-name">
-            {{ column.isDrives ? t('locations') : getPathDisplayName(column.path) }}
+          <span class="file-browser-columns-view__collapsed-label">
+            {{ getPathDisplayName(column.path) }}
           </span>
-        </button>
-        <ContextMenu v-else>
-          <ContextMenuTrigger as-child>
-            <header
-              class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
-              :title="displayedColumnPath(column)"
-            >
-              <button
-                type="button"
-                class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--name"
-                @click="handleDetailHeaderSort('name')"
-              >
-                <span class="file-browser-columns-view__column-header-name">
-                  {{ getPathDisplayName(displayedColumnPath(column)) }}
-                </span>
-                <ArrowUpIcon
-                  v-if="detailSortColumn === 'name' && detailSortDirection === 'asc'"
-                  :size="12"
-                />
-                <ArrowDownIcon
-                  v-else-if="detailSortColumn === 'name' && detailSortDirection === 'desc'"
-                  :size="12"
-                />
-              </button>
-              <span
-                v-if="showEntryAge"
-                class="file-browser-columns-view__detail-cell"
-                :style="detailWidthStyle('age')"
-              >
-                <span
-                  class="file-browser-columns-view__detail-resize-handle"
-                  @pointerdown="handleDetailResizePointerDown('age', $event)"
-                  @dblclick.stop="resetDetailColumnWidth('age')"
-                  @click.stop
-                />
-                <button
-                  type="button"
-                  class="file-browser-columns-view__detail-header"
-                  @click="handleDetailHeaderSort('modified')"
-                >
-                  {{ t('fileBrowser.age') }}
-                  <ArrowUpIcon
-                    v-if="detailSortColumn === 'modified' && detailSortDirection === 'asc'"
-                    :size="12"
-                  />
-                  <ArrowDownIcon
-                    v-else-if="detailSortColumn === 'modified' && detailSortDirection === 'desc'"
-                    :size="12"
-                  />
-                </button>
-              </span>
-              <span
-                v-if="showEntrySize"
-                class="file-browser-columns-view__detail-cell"
-                :style="detailWidthStyle('size')"
-              >
-                <span
-                  class="file-browser-columns-view__detail-resize-handle"
-                  @pointerdown="handleDetailResizePointerDown('size', $event)"
-                  @dblclick.stop="resetDetailColumnWidth('size')"
-                  @click.stop
-                />
-                <button
-                  type="button"
-                  class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--end"
-                  @click="handleDetailHeaderSort('size')"
-                >
-                  {{ t('fileBrowser.size') }}
-                  <ArrowUpIcon
-                    v-if="detailSortColumn === 'size' && detailSortDirection === 'asc'"
-                    :size="12"
-                  />
-                  <ArrowDownIcon
-                    v-else-if="detailSortColumn === 'size' && detailSortDirection === 'desc'"
-                    :size="12"
-                  />
-                </button>
-              </span>
-              <span
-                v-if="showEntryModified"
-                class="file-browser-columns-view__detail-cell"
-                :style="detailWidthStyle('modified')"
-              >
-                <span
-                  class="file-browser-columns-view__detail-resize-handle"
-                  @pointerdown="handleDetailResizePointerDown('modified', $event)"
-                  @dblclick.stop="resetDetailColumnWidth('modified')"
-                  @click.stop
-                />
-                <button
-                  type="button"
-                  class="file-browser-columns-view__detail-header"
-                  @click="handleDetailHeaderSort('modified')"
-                >
-                  {{ t('fileBrowser.modified') }}
-                  <ArrowUpIcon
-                    v-if="detailSortColumn === 'modified' && detailSortDirection === 'asc'"
-                    :size="12"
-                  />
-                  <ArrowDownIcon
-                    v-else-if="detailSortColumn === 'modified' && detailSortDirection === 'desc'"
-                    :size="12"
-                  />
-                </button>
-              </span>
-            </header>
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            <ContextMenuItem @select="toggleDetailColumn('age')">
-              <CheckIcon
-                :size="14"
-                :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.age }"
-              />
-              {{ t('fileBrowser.age') }}
-            </ContextMenuItem>
-            <ContextMenuItem @select="toggleDetailColumn('size')">
-              <CheckIcon
-                :size="14"
-                :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.size }"
-              />
-              {{ t('fileBrowser.size') }}
-            </ContextMenuItem>
-            <ContextMenuItem @select="toggleDetailColumn('modified')">
-              <CheckIcon
-                :size="14"
-                :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.modified }"
-              />
-              {{ t('fileBrowser.modified') }}
-            </ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>
-        <div
-          class="file-browser-columns-view__column-entries"
-          :class="{
-            'file-browser-columns-view__column-entries--stale': column.isCurrent
-              && isShowingStaleEntries,
-          }"
-          @click.self="handleAncestorColumnClick(column, $event)"
-        >
-          <QuickAccessDriveRows
-            v-if="column.isDrives"
-            :active-path="ctx.currentPath.value"
-            @open="ctx.navigateToPath($event)"
+          <ChevronRightIcon
+            :size="12"
+            class="file-browser-columns-view__collapsed-chevron"
           />
-          <template
-            v-for="section in columnSections(column)"
-            :key="section.id"
+        </button>
+        <template v-else>
+          <button
+            v-if="!column.isCurrent"
+            type="button"
+            class="file-browser-columns-view__column-header file-browser-columns-view__column-header--ancestor"
+            :title="`${column.path}\n${t('fileBrowser.editPathTooltip')}`"
+            @click="handleHeaderRowClick($event) || handleAncestorColumnClick(column)"
           >
-            <div
-              v-if="section.showHeader && section.labelKey"
-              class="file-browser-columns-view__section-header"
-            >
-              <FileBrowserGridSectionBar
-                :label="t(section.labelKey)"
-                :count="section.entries.length"
-                :icon="section.icon"
-              />
-            </div>
-            <div
-              v-for="entry in section.entries"
-              :key="entry.path"
-              role="button"
-              tabindex="0"
-              class="file-browser-columns-view__entry"
-              :class="{
-                'file-browser-columns-view__entry--dir': entry.is_dir,
-                'file-browser-columns-view__entry--hidden': entry.is_hidden,
-                'file-browser-columns-view__entry--current': column.isCurrent,
-              }"
-              :title="entry.name"
-              :data-entry-path="column.isCurrent || isExecutableDropTarget(entry.path) ? entry.path : undefined"
-              :data-ancestor-active="!column.isCurrent
-                && column.nextColumnPath
-                && isActiveColumnEntry(entry.path, column.nextColumnPath)
-                ? 'true'
-                : undefined"
-              :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
-              :data-drop-target="entry.is_dir || isExecutableDropTarget(entry.path) || undefined"
-              :data-drop-kind="isExecutableDropTarget(entry.path) ? 'executable' : undefined"
-              @mouseenter="handleEntryMouseEnter(entry)"
-              @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
-              @mouseup="column.isCurrent ? handleCurrentEntryMouseUp(entry, $event) : undefined"
-              @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
-              @dblclick="!column.isCurrent ? handleAncestorEntryDoubleClick(entry) : undefined"
-              @focus="column.isCurrent ? ctx.handleEntryFocus(entry, $event) : undefined"
-              @contextmenu="column.isCurrent
-                ? ctx.handleEntryContextMenu(entry)
-                : $event.preventDefault()"
-            >
-              <FileBrowserEntryIcon
-                :entry="entry"
-                :size="column.isCurrent ? 18 : 16"
-                class="file-browser-columns-view__entry-icon"
-                :class="{ 'file-browser-columns-view__entry-icon--folder': entry.is_dir }"
-              />
-              <span class="file-browser-columns-view__entry-name">{{ entry.name }}</span>
-              <template v-if="column.isCurrent">
+            <span class="file-browser-columns-view__column-header-name">
+              {{ column.isDrives ? t('locations') : getPathDisplayName(column.path) }}
+            </span>
+          </button>
+          <ContextMenu v-else>
+            <ContextMenuTrigger as-child>
+              <header
+                class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
+                :title="`${displayedColumnPath(column)}\n${t('fileBrowser.editPathTooltip')}`"
+                @click="handleHeaderRowClick"
+              >
+                <button
+                  type="button"
+                  class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--name"
+                  @click="handleDetailHeaderSort('name')"
+                >
+                  <span class="file-browser-columns-view__column-header-name">
+                    {{ getPathDisplayName(displayedColumnPath(column)) }}
+                  </span>
+                  <ArrowUpIcon
+                    v-if="detailSortColumn === 'name' && detailSortDirection === 'asc'"
+                    :size="12"
+                  />
+                  <ArrowDownIcon
+                    v-else-if="detailSortColumn === 'name' && detailSortDirection === 'desc'"
+                    :size="12"
+                  />
+                </button>
                 <span
                   v-if="showEntryAge"
-                  class="file-browser-columns-view__entry-age"
+                  class="file-browser-columns-view__detail-cell"
                   :style="detailWidthStyle('age')"
                 >
-                  <FileBrowserEntryAgeBadge :modified-time="entry.modified_time" />
+                  <span
+                    class="file-browser-columns-view__detail-resize-handle"
+                    @pointerdown="handleDetailResizePointerDown('age', $event)"
+                    @dblclick.stop="resetDetailColumnWidth('age')"
+                    @click.stop
+                  />
+                  <button
+                    type="button"
+                    class="file-browser-columns-view__detail-header"
+                    @click="handleDetailHeaderSort('modified')"
+                  >
+                    {{ t('fileBrowser.age') }}
+                    <ArrowUpIcon
+                      v-if="detailSortColumn === 'modified' && detailSortDirection === 'asc'"
+                      :size="12"
+                    />
+                    <ArrowDownIcon
+                      v-else-if="detailSortColumn === 'modified' && detailSortDirection === 'desc'"
+                      :size="12"
+                    />
+                  </button>
                 </span>
                 <span
                   v-if="showEntrySize"
-                  class="file-browser-columns-view__entry-size"
+                  class="file-browser-columns-view__detail-cell"
                   :style="detailWidthStyle('size')"
                 >
-                  {{ getEntrySizeDisplay(entry) }}
+                  <span
+                    class="file-browser-columns-view__detail-resize-handle"
+                    @pointerdown="handleDetailResizePointerDown('size', $event)"
+                    @dblclick.stop="resetDetailColumnWidth('size')"
+                    @click.stop
+                  />
+                  <button
+                    type="button"
+                    class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--end"
+                    @click="handleDetailHeaderSort('size')"
+                  >
+                    {{ t('fileBrowser.size') }}
+                    <ArrowUpIcon
+                      v-if="detailSortColumn === 'size' && detailSortDirection === 'asc'"
+                      :size="12"
+                    />
+                    <ArrowDownIcon
+                      v-else-if="detailSortColumn === 'size' && detailSortDirection === 'desc'"
+                      :size="12"
+                    />
+                  </button>
                 </span>
                 <span
                   v-if="showEntryModified"
-                  class="file-browser-columns-view__entry-modified"
+                  class="file-browser-columns-view__detail-cell"
                   :style="detailWidthStyle('modified')"
-                  :title="entry.modified_time > 0 ? formatDate(entry.modified_time) : undefined"
                 >
-                  {{ entry.modified_time > 0 ? formatDate(entry.modified_time) : '' }}
+                  <span
+                    class="file-browser-columns-view__detail-resize-handle"
+                    @pointerdown="handleDetailResizePointerDown('modified', $event)"
+                    @dblclick.stop="resetDetailColumnWidth('modified')"
+                    @click.stop
+                  />
+                  <button
+                    type="button"
+                    class="file-browser-columns-view__detail-header"
+                    @click="handleDetailHeaderSort('modified')"
+                  >
+                    {{ t('fileBrowser.modified') }}
+                    <ArrowUpIcon
+                      v-if="detailSortColumn === 'modified' && detailSortDirection === 'asc'"
+                      :size="12"
+                    />
+                    <ArrowDownIcon
+                      v-else-if="detailSortColumn === 'modified' && detailSortDirection === 'desc'"
+                      :size="12"
+                    />
+                  </button>
                 </span>
-              </template>
-              <ChevronRightIcon
-                v-else-if="entry.is_dir"
-                :size="12"
-                class="file-browser-columns-view__entry-chevron"
-              />
-            </div>
-          </template>
-        </div>
-      </template>
-    </section>
+              </header>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem @select="toggleDetailColumn('age')">
+                <CheckIcon
+                  :size="14"
+                  :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.age }"
+                />
+                {{ t('fileBrowser.age') }}
+              </ContextMenuItem>
+              <ContextMenuItem @select="toggleDetailColumn('size')">
+                <CheckIcon
+                  :size="14"
+                  :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.size }"
+                />
+                {{ t('fileBrowser.size') }}
+              </ContextMenuItem>
+              <ContextMenuItem @select="toggleDetailColumn('modified')">
+                <CheckIcon
+                  :size="14"
+                  :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.modified }"
+                />
+                {{ t('fileBrowser.modified') }}
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
+          <div
+            class="file-browser-columns-view__column-entries"
+            :class="{
+              'file-browser-columns-view__column-entries--stale': column.isCurrent
+                && isShowingStaleEntries,
+            }"
+            @click.self="handleAncestorColumnClick(column, $event)"
+          >
+            <QuickAccessDriveRows
+              v-if="column.isDrives"
+              :active-path="ctx.currentPath.value"
+              @open="ctx.navigateToPath($event)"
+            />
+            <template
+              v-for="section in columnSections(column)"
+              :key="section.id"
+            >
+              <div
+                v-if="section.showHeader && section.labelKey"
+                class="file-browser-columns-view__section-header"
+              >
+                <FileBrowserGridSectionBar
+                  :label="t(section.labelKey)"
+                  :count="section.entries.length"
+                  :icon="section.icon"
+                />
+              </div>
+              <div
+                v-for="entry in section.entries"
+                :key="entry.path"
+                role="button"
+                tabindex="0"
+                class="file-browser-columns-view__entry"
+                :class="{
+                  'file-browser-columns-view__entry--dir': entry.is_dir,
+                  'file-browser-columns-view__entry--hidden': entry.is_hidden,
+                  'file-browser-columns-view__entry--current': column.isCurrent,
+                }"
+                :title="entry.name"
+                :data-entry-path="column.isCurrent || isExecutableDropTarget(entry.path) ? entry.path : undefined"
+                :data-ancestor-active="!column.isCurrent
+                  && column.nextColumnPath
+                  && isActiveColumnEntry(entry.path, column.nextColumnPath)
+                  ? 'true'
+                  : undefined"
+                :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
+                :data-drop-target="entry.is_dir || isExecutableDropTarget(entry.path) || undefined"
+                :data-drop-kind="isExecutableDropTarget(entry.path) ? 'executable' : undefined"
+                @mouseenter="handleEntryMouseEnter(entry)"
+                @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
+                @mouseup="column.isCurrent ? handleCurrentEntryMouseUp(entry, $event) : undefined"
+                @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
+                @dblclick="!column.isCurrent ? handleAncestorEntryDoubleClick(entry) : undefined"
+                @focus="column.isCurrent ? ctx.handleEntryFocus(entry, $event) : undefined"
+                @contextmenu="column.isCurrent
+                  ? ctx.handleEntryContextMenu(entry)
+                  : $event.preventDefault()"
+              >
+                <FileBrowserEntryIcon
+                  :entry="entry"
+                  :size="column.isCurrent ? 18 : 16"
+                  class="file-browser-columns-view__entry-icon"
+                  :class="{ 'file-browser-columns-view__entry-icon--folder': entry.is_dir }"
+                />
+                <span class="file-browser-columns-view__entry-name">{{ entry.name }}</span>
+                <template v-if="column.isCurrent">
+                  <span
+                    v-if="showEntryAge"
+                    class="file-browser-columns-view__entry-age"
+                    :style="detailWidthStyle('age')"
+                  >
+                    <FileBrowserEntryAgeBadge :modified-time="entry.modified_time" />
+                  </span>
+                  <span
+                    v-if="showEntrySize"
+                    class="file-browser-columns-view__entry-size"
+                    :style="detailWidthStyle('size')"
+                  >
+                    {{ getEntrySizeDisplay(entry) }}
+                  </span>
+                  <span
+                    v-if="showEntryModified"
+                    class="file-browser-columns-view__entry-modified"
+                    :style="detailWidthStyle('modified')"
+                    :title="entry.modified_time > 0 ? formatDate(entry.modified_time) : undefined"
+                  >
+                    {{ entry.modified_time > 0 ? formatDate(entry.modified_time) : '' }}
+                  </span>
+                </template>
+                <ChevronRightIcon
+                  v-else-if="entry.is_dir"
+                  :size="12"
+                  class="file-browser-columns-view__entry-chevron"
+                />
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+    </div>
+    <div
+      v-if="isPathEditorOpen"
+      class="file-browser-columns-view__path-editor"
+    >
+      <input
+        ref="pathEditorInputRef"
+        v-model="pathEditorDraft"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        :aria-label="t('fileBrowser.editPathTooltip')"
+        @keydown.enter.prevent="submitPathEditor"
+        @keydown.esc.prevent="closePathEditor"
+        @blur="closePathEditor"
+        @click.stop
+        @wheel.stop
+      >
+    </div>
   </div>
 </template>
 
 <style scoped>
+.file-browser-columns-view-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.file-browser-columns-view__path-editor {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 30px;
+  align-items: center;
+  padding: 2px 6px;
+  background-color: hsl(var(--background));
+  box-shadow: inset 0 -1px 0 hsl(var(--border) / 70%);
+}
+
+.file-browser-columns-view__path-editor input {
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid hsl(var(--primary) / 60%);
+  border-radius: var(--radius-sm);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 13px;
+  outline: none;
+}
+
 .file-browser-columns-view {
   display: flex;
   overflow: auto hidden;
@@ -1268,6 +1413,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
 
 .file-browser-columns-view__column-header--current {
   border-bottom: 1px solid hsl(var(--border) / 60%);
+  cursor: text;
   padding-inline: 12px;
 }
 
@@ -1275,7 +1421,7 @@ button.file-browser-columns-view__column-header--ancestor {
   width: 100%;
   border: none;
   background: none;
-  cursor: pointer;
+  cursor: text;
   font: inherit;
   text-align: start;
 }
@@ -1302,7 +1448,9 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
 .file-browser-columns-view__column-header-name {
   overflow: hidden;
   min-width: 0;
-  flex: 1;
+  max-width: 100%;
+  flex: 0 1 auto;
+  cursor: pointer;
   text-overflow: ellipsis;
 }
 

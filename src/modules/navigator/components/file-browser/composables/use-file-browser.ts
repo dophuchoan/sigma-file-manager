@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  ref, computed, nextTick, toRef, onMounted, onUnmounted, watch,
+  ref, computed, nextTick, toRef, onActivated, onDeactivated, onMounted, onUnmounted, watch,
 } from 'vue';
 import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -286,6 +286,15 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
 
 export function useFileBrowser(options: UseFileBrowserOptions) {
   const isExternalMode = !!options.externalEntries;
+  // KeepAlive tab cache (OneCommander model): a deactivated tab stays
+  // mounted with entries/scroll/selection intact, but must not react
+  // to global keyboard input meant for the visible tab.
+  const isActivated = ref(true);
+  let hasDeactivated = false;
+  const effectiveOptions: UseFileBrowserOptions = {
+    ...options,
+    isActivePane: () => isActivated.value && (options.isActivePane?.() ?? true),
+  };
   const quickViewStore = useQuickViewStore();
   const internalDropHandler = useFileBrowserInternalDropHandler();
   const userSettingsStore = useUserSettingsStore();
@@ -300,8 +309,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   );
 
   const dataSource = isExternalMode
-    ? setupExternalDataSource(options)
-    : setupNavigationDataSource(options, () => {
+    ? setupExternalDataSource(effectiveOptions)
+    : setupNavigationDataSource(effectiveOptions, () => {
         selection.clearSelection();
         selection.resetMouseState();
         boxSelection.stopBoxSelection();
@@ -645,7 +654,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   if (!isExternalMode) {
-    onMounted(() => {
+    function registerProviders() {
       registerNavigationProvider({
         getCurrentPath: () => dataSource.currentPath.value || null,
         getSelectedEntries: () => selection.selectedEntries.value,
@@ -653,14 +662,47 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
       registerNavigateToPath(dataSource.navigateToPath);
       registerOpenNavigatorFile(dataSource.openFile);
+    }
+
+    onMounted(registerProviders);
+
+    onActivated(() => {
+      isActivated.value = true;
+
+      if (!hasDeactivated) {
+        return;
+      }
+
+      // Tab restored from KeepAlive cache: already painted with its
+      // entries/scroll/selection. Re-publish selection for the info
+      // panel, then refresh in the background (identity-preserved
+      // when nothing changed) instead of reloading before paint.
+      registerProviders();
+      options.onSelectedEntriesChange(selection.selectedEntries.value);
+      setTimeout(() => {
+        if (isActivated.value) {
+          dataSource.silentRefresh();
+        }
+      }, 50);
+    });
+
+    onDeactivated(() => {
+      isActivated.value = false;
+      hasDeactivated = true;
+      dataSource.closeFilter();
     });
 
     onUnmounted(() => {
       imageThumbnails.clearThumbnails();
       videoThumbnails.clearThumbnails();
-      unregisterNavigationProvider();
-      unregisterNavigateToPath();
-      unregisterOpenNavigatorFile();
+
+      // Evicting a cached tab must not unregister the visible tab's
+      // providers.
+      if (isActivated.value) {
+        unregisterNavigationProvider();
+        unregisterNavigateToPath();
+        unregisterOpenNavigatorFile();
+      }
     });
 
     watch(dataSource.currentPath, (newPath) => {

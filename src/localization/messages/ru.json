@@ -1195,7 +1195,9 @@
     "executableDropFiles": "With {count} dropped file(s) as arguments:",
     "executableDropRun": "Run",
     "executableDropFailed": "Failed to launch program",
-    "age": "Age"
+    "age": "Age",
+    "editPathTooltip": "Click empty header area to edit path",
+    "invalidPath": "Invalid path"
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

@@ -1516,7 +1516,7 @@ onUnmounted(() => {
                   <template v-if="workspacesStore.currentTabGroup && isSplitView">
                     <template
                       v-for="(tab, index) in visiblePaneTabs"
-                      :key="tab.id"
+                      :key="index"
                     >
                       <ResizablePanel
                         :default-size="50"
@@ -1535,19 +1535,25 @@ onUnmounted(() => {
                               :pane-index="index === 1 ? 1 : 0"
                             />
                           </div>
-                          <FileBrowser
-                            :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                            :tab="tab"
-                            :pane-index="index"
-                            :layout="getLayoutForPath(tab.path, index)"
-                            :track-relative-time="trackNavigatorRelativeTime"
-                            :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                            :is-split-view="true"
-                            :compact-toolbar="isTrueDual"
-                            class="navigator-page__pane"
-                            @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
-                            @update:current-dir-entry="handleCurrentDirChange"
-                          />
+                          <!-- KeepAlive per pane slot: switching tabs shows the
+                               already-rendered tab instantly (entries, columns,
+                               scroll, selection), OneCommander style. -->
+                          <KeepAlive :max="8">
+                            <FileBrowser
+                              :key="tab.id"
+                              :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
+                              :tab="tab"
+                              :pane-index="index"
+                              :layout="getLayoutForPath(tab.path, index)"
+                              :track-relative-time="trackNavigatorRelativeTime"
+                              :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
+                              :is-split-view="true"
+                              :compact-toolbar="isTrueDual"
+                              class="navigator-page__pane"
+                              @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
+                              @update:current-dir-entry="handleCurrentDirChange"
+                            />
+                          </KeepAlive>
                         </div>
                       </ResizablePanel>
                       <ResizableHandle
@@ -1558,18 +1564,20 @@ onUnmounted(() => {
                   </template>
                   <template v-else-if="workspacesStore.currentTabGroup">
                     <ResizablePanel :default-size="100">
-                      <FileBrowser
-                        :key="workspacesStore.currentTabGroup[0].id"
-                        :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
-                        :tab="workspacesStore.currentTabGroup[0]"
-                        :pane-index="0"
-                        :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
-                        :track-relative-time="trackNavigatorRelativeTime"
-                        :is-active-pane="true"
-                        class="navigator-page__pane"
-                        @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
-                        @update:current-dir-entry="handleCurrentDirChange"
-                      />
+                      <KeepAlive :max="8">
+                        <FileBrowser
+                          :key="workspacesStore.currentTabGroup[0].id"
+                          :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
+                          :tab="workspacesStore.currentTabGroup[0]"
+                          :pane-index="0"
+                          :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
+                          :track-relative-time="trackNavigatorRelativeTime"
+                          :is-active-pane="true"
+                          class="navigator-page__pane"
+                          @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
+                          @update:current-dir-entry="handleCurrentDirChange"
+                        />
+                      </KeepAlive>
                     </ResizablePanel>
                   </template>
                   <ResizablePanel
@@ -1682,7 +1690,7 @@ onUnmounted(() => {
             <template v-if="workspacesStore.currentTabGroup && isSplitView">
               <template
                 v-for="(tab, index) in visiblePaneTabs"
-                :key="tab.id"
+                :key="index"
               >
                 <ResizablePanel
                   :default-size="50"
@@ -1701,19 +1709,25 @@ onUnmounted(() => {
                         :pane-index="index === 1 ? 1 : 0"
                       />
                     </div>
-                    <FileBrowser
-                      :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                      :tab="tab"
-                      :pane-index="index"
-                      :layout="getLayoutForPath(tab.path, index)"
-                      :track-relative-time="trackNavigatorRelativeTime"
-                      :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                      :is-split-view="true"
-                      :compact-toolbar="isTrueDual"
-                      class="navigator-page__pane"
-                      @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
-                      @update:current-dir-entry="handleCurrentDirChange"
-                    />
+                    <!-- KeepAlive per pane slot: switching tabs shows the
+                         already-rendered tab instantly (entries, columns,
+                         scroll, selection), OneCommander style. -->
+                    <KeepAlive :max="8">
+                      <FileBrowser
+                        :key="tab.id"
+                        :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
+                        :tab="tab"
+                        :pane-index="index"
+                        :layout="getLayoutForPath(tab.path, index)"
+                        :track-relative-time="trackNavigatorRelativeTime"
+                        :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
+                        :is-split-view="true"
+                        :compact-toolbar="isTrueDual"
+                        class="navigator-page__pane"
+                        @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
+                        @update:current-dir-entry="handleCurrentDirChange"
+                      />
+                    </KeepAlive>
                   </div>
                 </ResizablePanel>
                 <ResizableHandle
@@ -1724,18 +1738,20 @@ onUnmounted(() => {
             </template>
             <template v-else-if="workspacesStore.currentTabGroup">
               <ResizablePanel :default-size="100">
-                <FileBrowser
-                  :key="workspacesStore.currentTabGroup[0].id"
-                  :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
-                  :tab="workspacesStore.currentTabGroup[0]"
-                  :pane-index="0"
-                  :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
-                  :track-relative-time="trackNavigatorRelativeTime"
-                  :is-active-pane="true"
-                  class="navigator-page__pane"
-                  @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
-                  @update:current-dir-entry="handleCurrentDirChange"
-                />
+                <KeepAlive :max="8">
+                  <FileBrowser
+                    :key="workspacesStore.currentTabGroup[0].id"
+                    :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
+                    :tab="workspacesStore.currentTabGroup[0]"
+                    :pane-index="0"
+                    :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
+                    :track-relative-time="trackNavigatorRelativeTime"
+                    :is-active-pane="true"
+                    class="navigator-page__pane"
+                    @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
+                    @update:current-dir-entry="handleCurrentDirChange"
+                  />
+                </KeepAlive>
               </ResizablePanel>
             </template>
             <ResizablePanel

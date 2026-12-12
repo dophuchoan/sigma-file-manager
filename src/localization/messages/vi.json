@@ -1174,7 +1174,9 @@
     "executableDropDescription": "Chương trình sau sẽ được chạy:",
     "executableDropFiles": "Với {count} file đã thả làm tham số:",
     "executableDropRun": "Chạy",
-    "executableDropFailed": "Không chạy được chương trình"
+    "executableDropFailed": "Không chạy được chương trình",
+    "editPathTooltip": "Bấm vùng trống trên header để sửa đường dẫn",
+    "invalidPath": "Đường dẫn không hợp lệ"
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",
