@@ -35,22 +35,49 @@ const files = {
 };
 
 describe('settings backup', () => {
-  it('round-trips every store verbatim', () => {
+  it('exports settings only, never tabs or favorites', () => {
     const bundle = createSettingsBackupBundle(files, '2.3.0', new Date('2026-12-12T07:52:00Z'));
     const parsed = parseSettingsBackupBundle(JSON.stringify(bundle));
 
-    expect(parsed.files).toEqual(files);
+    expect(parsed.files).toEqual({
+      userSettings: files.userSettings,
+      extensions: files.extensions,
+    });
+    expect(JSON.stringify(bundle)).not.toContain('workspaces');
+    expect(JSON.stringify(bundle)).not.toContain('D:/a');
     expect(parsed.appVersion).toBe('2.3.0');
     expect(parsed.exportedAt).toBe('2026-12-12T07:52:00.000Z');
   });
 
-  it('summarizes tabs across both panes and favorites', () => {
+  it('summarizes settings sections and extension settings', () => {
     const summary = summarizeSettingsBackup(createSettingsBackupBundle(files, '2.3.0'));
 
-    expect(summary.tabCount).toBe(3);
-    expect(summary.favoriteCount).toBe(1);
     expect(summary.settingsSectionCount).toBe(2);
-    expect(summary.fileKeys).toHaveLength(4);
+    expect(summary.hasExtensionSettings).toBe(true);
+    expect(summary.skippedTabCount).toBe(0);
+    expect(summary.skippedFavoriteCount).toBe(0);
+    expect(summary.fileKeys).toEqual(['userSettings', 'extensions']);
+  });
+
+  it('imports old v1 bundles settings-only, skipping tabs and favorites', () => {
+    const parsed = parseSettingsBackupBundle(JSON.stringify({
+      format: 'sigma-settings-backup',
+      version: 1,
+      appVersion: '2.3.0',
+      exportedAt: '2026-12-12T07:52:00.000Z',
+      files,
+    }));
+
+    expect(parsed.files).toEqual({
+      userSettings: files.userSettings,
+      extensions: files.extensions,
+    });
+    expect(parsed.skippedKeys).toEqual(['workspaces', 'userStats']);
+
+    const summary = summarizeSettingsBackup(parsed);
+    expect(summary.skippedTabCount).toBe(3);
+    expect(summary.skippedFavoriteCount).toBe(1);
+    expect(summary.settingsSectionCount).toBe(2);
   });
 
   it('rejects non-backup and future-version files', () => {

@@ -29,6 +29,14 @@ import { formatBytes, formatDate } from './utils';
 import { isExecutableDropTarget } from './utils/executable-drop';
 import { animateScrollTo, cancelScrollAnimation } from './utils/smooth-scroll';
 import {
+  COLUMN_FLIP_DURATION_MS,
+  COLUMN_FLIP_EASING,
+  columnFlipKeyframes,
+  resolveColumnFlipPlan,
+  shouldAnimateColumnFlip,
+  type ColumnRect,
+} from './utils/column-flip';
+import {
   getColumnAncestorPaths,
   isActiveColumnEntry,
   resolveColumnLayout,
@@ -65,6 +73,42 @@ const showHiddenFiles = computed(() => resolveNavigatorFolderSettings(
   ctx.currentPath.value,
 ).showHiddenFiles);
 
+function displayPathsFor(paths: string[]): string[] {
+  // At a drive root (D:/) prepend a This PC / Locations column listing
+  // all drives with capacity bars, OneCommander style: the drives column
+  // fills the remaining width and the destination stays fixed at right
+  // instead of one column stretching across the whole pane.
+  const isDriveRoot = paths.length === 1 && /^[A-Za-z]:\/$/.test(paths[0]);
+  return isDriveRoot ? [LOCATIONS_VIRTUAL_PATH, ...paths] : paths;
+}
+
+// Destination entries snapshot: while the next folder loads, the entry
+// pipeline empties, which flashed an empty destination column before
+// the new entries popped in. Keep showing the previous destination
+// entries (non-interactive) until the new ones arrive, so the page
+// slide carries real content the whole way.
+const settledCurrentEntries = ref<DirEntry[]>([]);
+
+watch(
+  () => [ctx.isLoading.value, ctx.entries.value] as const,
+  ([isLoading, entries]) => {
+    if (!isLoading || entries.length > 0) {
+      settledCurrentEntries.value = entries;
+    }
+  },
+  { immediate: true },
+);
+
+const displayedCurrentEntries = computed<DirEntry[]>(() => (
+  ctx.isLoading.value && ctx.entries.value.length === 0
+    ? settledCurrentEntries.value
+    : ctx.entries.value
+));
+
+const isShowingStaleEntries = computed(() => (
+  ctx.isLoading.value && ctx.entries.value.length === 0 && settledCurrentEntries.value.length > 0
+));
+
 const columns = computed<MillerColumn[]>(() => {
   const paths = columnPaths.value;
 
@@ -72,12 +116,7 @@ const columns = computed<MillerColumn[]>(() => {
     return [];
   }
 
-  // At a drive root (D:/) prepend a This PC / Locations column listing
-  // all drives with capacity bars, OneCommander style: the drives column
-  // fills the remaining width and the destination stays fixed at right
-  // instead of one column stretching across the whole pane.
-  const isDriveRoot = paths.length === 1 && /^[A-Za-z]:\/$/.test(paths[0]);
-  const displayPaths = isDriveRoot ? [LOCATIONS_VIRTUAL_PATH, ...paths] : paths;
+  const displayPaths = displayPathsFor(paths);
 
   // OneCommander layout: the destination column has a fixed width pinned
   // to the pane's right edge at any depth, full ancestors share the
@@ -94,7 +133,7 @@ const columns = computed<MillerColumn[]>(() => {
       // (configured sorting, filter query, hidden files). Ancestor columns
       // are folders-first by name, OneCommander style.
       entries: isCurrent
-        ? ctx.entries.value
+        ? displayedCurrentEntries.value
         : sortColumnEntries(ancestorEntriesCache.value.get(path) ?? [], showHiddenFiles.value),
       isCurrent,
       nextColumnPath: displayPaths[index + 1] ?? null,
@@ -111,7 +150,7 @@ const currentColumnWidth = computed(() => columns.value.at(-1)?.width ?? 0);
 // sections (kind / modified / none, per the folder grouping setting) as
 // list view. Ancestor columns stay flat compact navigation.
 const currentColumnSections = computed<FileBrowserEntrySection[]>(() => (
-  getFileBrowserEntrySections(ctx.entries.value, ctx.grouping.value)
+  getFileBrowserEntrySections(displayedCurrentEntries.value, ctx.grouping.value)
 ));
 
 function columnSections(column: MillerColumn): FileBrowserEntrySection[] {
@@ -187,6 +226,161 @@ function prefersReducedMotion(): boolean {
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+// --- OneCommander page-slide (FLIP) -------------------------------------
+// The layout always sums to the pane width, so there is no scroll
+// distance to animate: the old rAF scroll left columns relayouting
+// instantly, which read as a flash then a page swap. Instead, capture
+// column rects before navigation renders, then animate every column's
+// width from the old layout to the new one in the same frame Vue
+// commits the DOM (nextTick, before paint): surviving columns slide
+// and compress/expand, the entering destination grows in from the
+// right edge, exiting columns shrink out as ghost clones.
+interface PendingColumnFlip {
+  previousRects: ColumnRect[];
+  ghosts: Map<string, HTMLElement>;
+}
+
+let pendingFlip: PendingColumnFlip | null = null;
+let flipAnimations: Animation[] = [];
+
+function columnElements(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(
+    ':scope > .file-browser-columns-view__column',
+  )];
+}
+
+function captureColumnRects(container: HTMLElement): ColumnRect[] {
+  const containerRect = container.getBoundingClientRect();
+
+  return columnElements(container)
+    .map(element => ({
+      path: element.dataset.columnPath ?? '',
+      left: element.getBoundingClientRect().left - containerRect.left + container.scrollLeft,
+      width: element.getBoundingClientRect().width,
+    }))
+    .filter(rect => rect.path);
+}
+
+function cancelColumnFlip(removeGhosts = true) {
+  flipAnimations.forEach(animation => animation.cancel());
+  flipAnimations = [];
+
+  if (removeGhosts && containerRef.value) {
+    containerRef.value
+      .querySelectorAll(':scope > .file-browser-columns-view__column--ghost')
+      .forEach(ghost => ghost.remove());
+  }
+}
+
+function capturePendingFlip(nextPaths: string[]) {
+  const container = containerRef.value;
+
+  if (!container || prefersReducedMotion()) {
+    pendingFlip = null;
+    return;
+  }
+
+  // Capture first (rects include any in-flight animation's current
+  // widths, so rapid clicks retarget from the visual position), then
+  // cancel the old animation and lift exiting columns out as clones.
+  const previousRects = captureColumnRects(container);
+  const nextDisplayPaths = new Set(displayPathsFor(nextPaths));
+  const ghosts = new Map<string, HTMLElement>();
+
+  for (const element of columnElements(container)) {
+    const path = element.dataset.columnPath ?? '';
+
+    if (path && !nextDisplayPaths.has(path)) {
+      const clone = element.cloneNode(true) as HTMLElement;
+      clone.classList.add('file-browser-columns-view__column--ghost');
+      clone.removeAttribute('data-column-path');
+      clone.setAttribute('aria-hidden', 'true');
+      clone.querySelectorAll('[tabindex]').forEach(node => node.setAttribute('tabindex', '-1'));
+      clone.querySelectorAll('[data-ancestor-active], [data-selected]')
+        .forEach((node) => {
+          node.removeAttribute('data-ancestor-active');
+          node.removeAttribute('data-selected');
+        });
+      ghosts.set(path, clone);
+    }
+  }
+
+  cancelColumnFlip();
+  pendingFlip = previousRects.length
+    ? {
+        previousRects,
+        ghosts,
+      }
+    : null;
+}
+
+function runPendingFlip(container: HTMLElement): boolean {
+  const pending = pendingFlip;
+  pendingFlip = null;
+
+  if (!pending || typeof container.animate !== 'function') {
+    return false;
+  }
+
+  const elements = columnElements(container);
+  const nextRects = captureColumnRects(container);
+  const plan = resolveColumnFlipPlan(pending.previousRects, nextRects);
+  const previousOrder = new Map(pending.previousRects.map((rect, index) => [rect.path, index]));
+
+  // Insert exit ghosts at their previous position in the strip so the
+  // width interpolation keeps the summed width constant.
+  for (const item of plan) {
+    if (item.kind !== 'exit') {
+      continue;
+    }
+
+    const ghost = pending.ghosts.get(item.path);
+
+    if (!ghost) {
+      continue;
+    }
+
+    ghost.style.flex = `0 0 ${item.fromWidth}px`;
+    ghost.style.width = `${item.fromWidth}px`;
+    ghost.style.marginInlineStart = '0';
+    const reference = elements.find(element => (
+      (previousOrder.get(element.dataset.columnPath ?? '') ?? Infinity)
+      > (previousOrder.get(item.path) ?? Infinity)
+    ));
+    container.insertBefore(ghost, reference ?? null);
+  }
+
+  const elementByPath = new Map(
+    elements.map(element => [element.dataset.columnPath ?? '', element]),
+  );
+
+  flipAnimations = plan.flatMap((item) => {
+    const element = item.kind === 'exit'
+      ? pending.ghosts.get(item.path)
+      : elementByPath.get(item.path);
+
+    if (!element || (Math.abs(item.fromWidth - item.toWidth) < 0.5 && item.kind === 'survive')) {
+      return [];
+    }
+
+    const animation = element.animate(columnFlipKeyframes(item), {
+      duration: COLUMN_FLIP_DURATION_MS,
+      easing: COLUMN_FLIP_EASING,
+      fill: 'backwards',
+    });
+
+    if (item.kind === 'exit') {
+      animation.finished
+        .then(() => element.remove())
+        .catch(() => element.remove());
+    }
+
+    return [animation];
+  });
+
+  return flipAnimations.length > 0;
+}
+
 function scrollToCurrentColumn(smooth = false) {
   // Sequence: Vue renders the new columns (nextTick), the browser lays
   // them out (one rAF), only then measure and start ONE rAF scroll
@@ -194,6 +388,16 @@ function scrollToCurrentColumn(smooth = false) {
   // relayout was the visible jolt; native behavior:'smooth' retargeted
   // unpredictably on top of it.
   nextTick(() => {
+    const container = containerRef.value;
+
+    // Page-slide FLIP must start in this microtask, before the browser
+    // paints the final layout, or the first frame flashes the new page.
+    const flipped = !!(container && smooth && runPendingFlip(container));
+
+    if (!flipped) {
+      pendingFlip = null;
+    }
+
     requestAnimationFrame(() => {
       const container = containerRef.value;
 
@@ -238,14 +442,15 @@ function scrollToCurrentColumn(smooth = false) {
           }
         });
 
-      // Destination column pinned fully visible at the right edge; older
-      // columns overflow to the left. Rapid clicks cancel and retarget
-      // the same rAF animation from its current position — no jump.
+      // Destination column pinned fully visible at the right edge. With
+      // the FLIP slide the widths already sum to the pane, so this is a
+      // no-jump snap; without it (resize, unrelated jump) snap or rAF
+      // scroll as before.
       animateScrollTo(
         container,
         'left',
         container.scrollWidth - container.clientWidth,
-        { reducedMotion: !animate },
+        { reducedMotion: !animate || flipped },
       );
     });
   });
@@ -257,11 +462,20 @@ watch(columnPaths, (paths, previousPaths) => {
   }
 
   void loadAncestorColumns(paths);
-  // Smooth-scroll on any depth change: deeper, the new destination column
-  // slides in from the right; shallower (ancestor header / empty-area
-  // click), the expanded ancestor settles pinned right in one motion.
-  // Same-depth navigation (sibling folder) snaps, resize snaps.
-  scrollToCurrentColumn(!!previousPaths && paths.length !== previousPaths.length);
+  // Page-slide on related navigation (deeper, shallower, sibling):
+  // capture the old column rects now, while the DOM still shows the
+  // previous page, then FLIP to the new layout after render.
+  const animate = shouldAnimateColumnFlip(previousPaths, paths);
+
+  if (animate) {
+    capturePendingFlip(paths);
+  }
+  else {
+    pendingFlip = null;
+    cancelColumnFlip();
+  }
+
+  scrollToCurrentColumn(animate);
 }, { immediate: true });
 
 // Entries may change on disk while staying in the same folder; drop the
@@ -290,6 +504,7 @@ watch(containerRef, (container) => {
 
     if (Math.abs(width - containerWidth.value) > 0.5) {
       containerWidth.value = width;
+      cancelColumnFlip();
       scrollToCurrentColumn();
     }
   });
@@ -298,6 +513,7 @@ watch(containerRef, (container) => {
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
+  cancelColumnFlip();
 
   if (containerRef.value) {
     cancelScrollAnimation(containerRef.value, 'left');
@@ -481,6 +697,10 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
         </header>
         <div
           class="file-browser-columns-view__column-entries"
+          :class="{
+            'file-browser-columns-view__column-entries--stale': column.isCurrent
+              && isShowingStaleEntries,
+          }"
           @click.self="handleAncestorColumnClick(column, $event)"
         >
           <QuickAccessDriveRows
@@ -599,6 +819,14 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
 .file-browser-columns-view__column--current {
   background-color: hsl(var(--foreground) / 2%);
   border-inline-end: none;
+}
+
+.file-browser-columns-view__column--ghost {
+  pointer-events: none;
+}
+
+.file-browser-columns-view__column-entries--stale {
+  pointer-events: none;
 }
 
 .file-browser-columns-view__column--collapsed {
@@ -813,6 +1041,54 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
 .file-browser-columns-view__entry-chevron {
   flex-shrink: 0;
   color: hsl(var(--muted-foreground) / 70%);
+}
+
+/* Subtle Sigma scrollbars, matching the ScrollArea look (translucent
+   border-token thumb, transparent track) instead of the thick white
+   native bars the per-column overflow exposed. Native wheel scrolling
+   is untouched; only the chrome is styled. */
+
+.file-browser-columns-view,
+.file-browser-columns-view__column-entries {
+  scrollbar-color: hsl(var(--border) / 70%) transparent;
+  scrollbar-width: thin;
+}
+
+.file-browser-columns-view::-webkit-scrollbar,
+.file-browser-columns-view__column-entries::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.file-browser-columns-view::-webkit-scrollbar-track,
+.file-browser-columns-view__column-entries::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.file-browser-columns-view::-webkit-scrollbar-thumb,
+.file-browser-columns-view__column-entries::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-full);
+  background-clip: padding-box;
+  background-color: hsl(var(--border) / 70%);
+}
+
+.file-browser-columns-view::-webkit-scrollbar-thumb:hover,
+.file-browser-columns-view__column-entries::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+  background-color: hsl(var(--muted-foreground) / 60%);
+}
+
+.file-browser-columns-view::-webkit-scrollbar-button,
+.file-browser-columns-view__column-entries::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.file-browser-columns-view::-webkit-scrollbar-corner,
+.file-browser-columns-view__column-entries::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

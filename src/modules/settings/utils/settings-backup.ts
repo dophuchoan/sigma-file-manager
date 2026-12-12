@@ -3,26 +3,31 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 /**
- * Full settings backup bundle: one JSON file carrying every persisted
- * user-data store verbatim, so moving to another machine keeps all
- * settings, tabs (both dual panes, aliases), favorites/tags/history and
- * extension settings. Caches, thumbnails and logs are not user data and
- * are excluded. Store contents are kept as parsed JSON exactly as the
- * LazyStore files hold them; import writes them back unchanged, so a
- * round-trip is lossless.
+ * Settings-only backup bundle: one JSON file carrying the settings
+ * stores verbatim, so moving to another machine keeps every setting
+ * (preferences, layout default, dual panes, shortcuts, theme,
+ * grouping, extension settings).
+ *
+ * Tabs/workspaces and favorites/tags/history are deliberately NOT
+ * backed up: they are path-based, and another machine has different
+ * drives and folders, so restoring them there is wrong. Importing an
+ * old v1 bundle that still contains them applies only the settings
+ * part and reports the path-based data as skipped; the current
+ * machine's tabs are never touched.
  */
 export const SETTINGS_BACKUP_FORMAT = 'sigma-settings-backup';
-export const SETTINGS_BACKUP_VERSION = 1;
+export const SETTINGS_BACKUP_VERSION = 2;
 
-/** Persisted user-data files included in a backup, by bundle key. */
+/** Settings files included in a backup, by bundle key. */
 export const SETTINGS_BACKUP_FILES = {
   userSettings: 'user-settings.json',
-  workspaces: 'user-workspaces.json',
-  userStats: 'user-stats.json',
   extensions: 'user-extensions.json',
 } as const;
 
 export type SettingsBackupFileKey = keyof typeof SETTINGS_BACKUP_FILES;
+
+/** Path-based keys present in old v1 bundles; always skipped on import. */
+export const SETTINGS_BACKUP_SKIPPED_KEYS = ['workspaces', 'userStats'] as const;
 
 export interface SettingsBackupBundle {
   format: typeof SETTINGS_BACKUP_FORMAT;
@@ -30,28 +35,42 @@ export interface SettingsBackupBundle {
   appVersion: string;
   exportedAt: string;
   files: Partial<Record<SettingsBackupFileKey, unknown>>;
+  /** Path-based keys found in an old bundle and skipped (not exported). */
+  skippedKeys?: string[];
 }
 
 export interface SettingsBackupSummary {
   exportedAt: string;
   appVersion: string;
   fileKeys: SettingsBackupFileKey[];
-  tabCount: number;
-  favoriteCount: number;
   settingsSectionCount: number;
+  hasExtensionSettings: boolean;
+  /** Tabs/favorites from an old bundle that import will skip. */
+  skippedTabCount: number;
+  skippedFavoriteCount: number;
 }
 
 export function createSettingsBackupBundle(
-  files: Partial<Record<SettingsBackupFileKey, unknown>>,
+  files: Partial<Record<string, unknown>>,
   appVersion: string,
   exportedAt: Date = new Date(),
 ): SettingsBackupBundle {
+  // Settings only, even if the caller hands over every store: tabs and
+  // favorites are path-based and must not travel to another machine.
+  const settingsFiles: SettingsBackupBundle['files'] = {};
+
+  for (const key of Object.keys(SETTINGS_BACKUP_FILES) as SettingsBackupFileKey[]) {
+    if (files[key] !== undefined) {
+      settingsFiles[key] = files[key];
+    }
+  }
+
   return {
     format: SETTINGS_BACKUP_FORMAT,
     version: SETTINGS_BACKUP_VERSION,
     appVersion,
     exportedAt: exportedAt.toISOString(),
-    files,
+    files: settingsFiles,
   };
 }
 
@@ -95,15 +114,17 @@ export function parseSettingsBackupBundle(text: string): SettingsBackupBundle {
     throw new Error('invalid-backup-files');
   }
 
+  const parsedFiles: Record<string, unknown> = parsed.files;
+
   const files: SettingsBackupBundle['files'] = {};
 
   for (const key of Object.keys(SETTINGS_BACKUP_FILES) as SettingsBackupFileKey[]) {
-    if (key in parsed.files) {
-      if (!isRecord(parsed.files[key])) {
+    if (key in parsedFiles) {
+      if (!isRecord(parsedFiles[key])) {
         throw new Error('invalid-backup-files');
       }
 
-      files[key] = parsed.files[key];
+      files[key] = parsedFiles[key];
     }
   }
 
@@ -111,14 +132,32 @@ export function parseSettingsBackupBundle(text: string): SettingsBackupBundle {
     throw new Error('invalid-backup-files');
   }
 
-  return {
+  // Old v1 bundles also carried tabs/favorites. Keep their counts for
+  // the import summary, but never apply them on this machine.
+  const skippedKeys = SETTINGS_BACKUP_SKIPPED_KEYS.filter(key => key in parsedFiles);
+  const bundle: SettingsBackupBundle = {
     format: SETTINGS_BACKUP_FORMAT,
     version: parsed.version,
     appVersion: typeof parsed.appVersion === 'string' ? parsed.appVersion : '',
     exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
     files,
   };
+
+  if (skippedKeys.length > 0) {
+    bundle.skippedKeys = [...skippedKeys];
+    skippedCounts.set(bundle, {
+      tabs: countTabs(parsedFiles.workspaces),
+      favorites: countFavorites(parsedFiles.userStats),
+    });
+  }
+
+  return bundle;
 }
+
+const skippedCounts = new WeakMap<SettingsBackupBundle, {
+  tabs: number;
+  favorites: number;
+}>();
 
 function countTabs(workspacesFile: unknown): number {
   if (!isRecord(workspacesFile) || !Array.isArray(workspacesFile.workspaces)) {
@@ -168,14 +207,17 @@ function countFavorites(userStatsFile: unknown): number {
 }
 
 export function summarizeSettingsBackup(bundle: SettingsBackupBundle): SettingsBackupSummary {
+  const skipped = skippedCounts.get(bundle);
+
   return {
     exportedAt: bundle.exportedAt,
     appVersion: bundle.appVersion,
     fileKeys: Object.keys(bundle.files) as SettingsBackupFileKey[],
-    tabCount: countTabs(bundle.files.workspaces),
-    favoriteCount: countFavorites(bundle.files.userStats),
     settingsSectionCount: isRecord(bundle.files.userSettings)
       ? Object.keys(bundle.files.userSettings).length
       : 0,
+    hasExtensionSettings: bundle.files.extensions !== undefined,
+    skippedTabCount: skipped?.tabs ?? 0,
+    skippedFavoriteCount: skipped?.favorites ?? 0,
   };
 }

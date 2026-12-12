@@ -569,11 +569,11 @@
       "openDataDirectory": "Բացել ծրագրի պանակը",
       "backupExport": "Export backup",
       "backupImport": "Import backup",
-      "backupExported": "Backup exported. Copy the file to the other machine and import it there to keep every setting.",
+      "backupExported": "Settings backup exported (settings only, no tabs). Copy the file to the other machine and import it there to keep every setting.",
       "backupImported": "Backup imported. Reloading with your settings...",
       "backupInvalid": "This file is not a valid Sigma settings backup.",
       "backupImportTitle": "Import settings backup",
-      "backupImportConfirm": "Replace ALL current settings, tabs and favorites with this backup?\n\nExported: {exportedAt}\nTabs: {tabs}\nFavorites: {favorites}\nSettings sections: {sections}\n\nYour current data is snapshotted first (pre-import backup in the user data folder)."
+      "backupImportConfirm": "Replace current SETTINGS with this backup? Tabs and favorites on this machine stay untouched.\n\nExported: {exportedAt}\nSettings sections: {sections}\nExtension settings: {extensions}\nSkipped from old backup (path-based): {skippedTabs} tabs, {skippedFavorites} favorites\n\nYour current settings are snapshotted first (pre-import backup in the user data folder)."
     },
     "experimental": {
       "defaultFileManager": {

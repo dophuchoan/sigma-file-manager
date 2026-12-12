@@ -41,10 +41,10 @@ function navigateToUserDataDirectory() {
 function storeFilePaths(): Record<SettingsBackupFileKey, string> {
   const paths = userPathsStore.customPaths;
 
+  // Settings only: tabs/workspaces and favorites are path-based and
+  // must not be carried to another machine with different drives.
   return {
     userSettings: paths.appUserDataSettingsPath,
-    workspaces: paths.appUserDataWorkspacesPath,
-    userStats: paths.appUserDataStatsPath,
     extensions: paths.appUserDataExtensionsPath,
   };
 }
@@ -140,9 +140,10 @@ async function importBackup() {
     const confirmed = await confirm(
       t('settings.stats.backupImportConfirm', {
         exportedAt: summary.exportedAt,
-        tabs: summary.tabCount,
-        favorites: summary.favoriteCount,
         sections: summary.settingsSectionCount,
+        extensions: summary.hasExtensionSettings ? 'yes' : 'no',
+        skippedTabs: summary.skippedTabCount,
+        skippedFavorites: summary.skippedFavoriteCount,
       }),
       {
         title: t('settings.stats.backupImportTitle'),
@@ -154,8 +155,9 @@ async function importBackup() {
       return;
     }
 
-    // Safety net: snapshot the current data next to the stores before
-    // overwriting, so a bad import can be undone by importing it back.
+    // Safety net: snapshot the current settings next to the stores
+    // before overwriting, so a bad import can be undone by importing
+    // it back. Tabs on this machine are never touched by import.
     const userDataDir = userPathsStore.customPaths.appUserDataDir;
     const snapshot = createSettingsBackupBundle(await readCurrentStores(), await getVersion());
     await writeTextFile(
