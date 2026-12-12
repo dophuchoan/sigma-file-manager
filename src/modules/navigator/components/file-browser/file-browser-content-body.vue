@@ -15,6 +15,7 @@ import FileBrowserContextMenu from './file-browser-context-menu.vue';
 import FileBrowserLoading from './file-browser-loading.vue';
 import FileBrowserError from './file-browser-error.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { shouldShowLoadingSkeleton } from './utils/file-browser-loading';
 
 const props = withDefaults(defineProps<{
   layout?: 'list' | 'grid' | 'columns';
@@ -26,11 +27,19 @@ const props = withDefaults(defineProps<{
 
 const ctx = useFileBrowserContext();
 const { t } = useI18n();
+
+function showLoadingSkeleton(): boolean {
+  return shouldShowLoadingSkeleton(
+    ctx.isLoading.value,
+    props.layout,
+    ctx.currentPath.value,
+  );
+}
 </script>
 
 <template>
   <div class="file-browser__content-body">
-    <FileBrowserLoading v-if="ctx.isLoading.value" />
+    <FileBrowserLoading v-if="showLoadingSkeleton()" />
 
     <FileBrowserError
       v-else-if="ctx.error.value"

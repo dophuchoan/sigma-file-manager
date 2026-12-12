@@ -96,7 +96,8 @@ function handleViewportScroll(event: Event) {
           class="file-browser__content-inner"
           :class="{
             'file-browser__content-inner--side-gutter':
-              ctx.isLoading.value || !!ctx.error.value || ctx.isDirectoryEmpty.value,
+              (ctx.isLoading.value && props.layout !== 'columns')
+              || !!ctx.error.value || ctx.isDirectoryEmpty.value,
           }"
           @pointerdown="ctx.handleEntriesContainerPointerDown"
         >

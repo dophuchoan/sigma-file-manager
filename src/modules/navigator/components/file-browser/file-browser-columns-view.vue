@@ -103,6 +103,10 @@ function displayPathsFor(paths: string[]): string[] {
 // entries (non-interactive) until the new ones arrive, so the page
 // slide carries real content the whole way.
 const settledCurrentEntries = ref<DirEntry[]>([]);
+// Header name held with the entries: the destination header used to
+// switch to the new folder name instantly while held entries still
+// showed the old folder, a visible mismatch flash at slide start.
+const settledCurrentPath = ref('');
 // While a page-slide runs, keep showing the previous destination
 // entries even after the new folder loads: swapping content mid-slide
 // (double-click open loads fast) popped/flashed inside the moving
@@ -121,6 +125,7 @@ function holdEntriesForFlip() {
     flipEntriesHold.value = false;
     flipEntriesHoldTimer = null;
     settledCurrentEntries.value = ctx.entries.value;
+    settledCurrentPath.value = ctx.currentPath.value;
   }, COLUMN_FLIP_DURATION_MS);
 }
 
@@ -133,6 +138,7 @@ watch(
 
     if (!isLoading || entries.length > 0) {
       settledCurrentEntries.value = entries;
+      settledCurrentPath.value = ctx.currentPath.value;
     }
   },
   { immediate: true },
@@ -146,11 +152,44 @@ const displayedCurrentEntries = computed<DirEntry[]>(() => (
     : ctx.entries.value
 ));
 
+function displayedColumnPath(column: MillerColumn): string {
+  return column.isCurrent && isShowingStaleEntries.value && settledCurrentPath.value
+    ? settledCurrentPath.value
+    : column.path;
+}
+
 const isShowingStaleEntries = computed(() => (
   displayedCurrentEntries.value === settledCurrentEntries.value
   && settledCurrentEntries.value.length > 0
   && ctx.entries.value !== settledCurrentEntries.value
 ));
+
+// Persistent columns, OneCommander model: existing columns keep
+// their entry list identity across navigation so Vue does not
+// re-render their rows. sortColumnEntries used to allocate a new
+// array on every recompute, invalidating every ancestor column.
+const sortedAncestorCache = new Map<string, {
+  source: DirEntry[];
+  showHidden: boolean;
+  sorted: DirEntry[];
+}>();
+
+function sortedAncestorEntries(path: string): DirEntry[] {
+  const source = ancestorEntriesCache.value.get(path) ?? [];
+  const cached = sortedAncestorCache.get(path);
+
+  if (cached && cached.source === source && cached.showHidden === showHiddenFiles.value) {
+    return cached.sorted;
+  }
+
+  const sorted = sortColumnEntries(source, showHiddenFiles.value);
+  sortedAncestorCache.set(path, {
+    source,
+    showHidden: showHiddenFiles.value,
+    sorted,
+  });
+  return sorted;
+}
 
 const columns = computed<MillerColumn[]>(() => {
   const paths = columnPaths.value;
@@ -177,7 +216,7 @@ const columns = computed<MillerColumn[]>(() => {
       // are folders-first by name, OneCommander style.
       entries: isCurrent
         ? displayedCurrentEntries.value
-        : sortColumnEntries(ancestorEntriesCache.value.get(path) ?? [], showHiddenFiles.value),
+        : sortedAncestorEntries(path),
       isCurrent,
       nextColumnPath: displayPaths[index + 1] ?? null,
       state: layout[index].state,
@@ -646,15 +685,41 @@ watch(columnPaths, (paths, previousPaths) => {
   scrollToCurrentColumn(animate);
 }, { immediate: true });
 
-// Entries may change on disk while staying in the same folder; drop the
-// ancestor cache whenever the current folder is refreshed.
-watch(() => ctx.entries.value, () => {
+// Seed the ancestor cache with the current destination entries: on
+// navigating deeper, the old destination becomes an ancestor column,
+// and without this it rendered EMPTY during the slide (its entries
+// only ever came through the navigator pipeline, never the ancestor
+// cache) then popped in when the async ancestor load finished — a
+// second flash inside the moving strip.
+watch(() => ctx.entries.value, (entries) => {
   const paths = columnPaths.value;
+
+  if (paths && entries.length > 0) {
+    const nextCache = new Map(ancestorEntriesCache.value);
+    nextCache.set(ctx.currentPath.value, entries);
+    ancestorEntriesCache.value = nextCache;
+  }
 
   if (paths && paths.length > 1) {
     void loadAncestorColumns(paths);
   }
 });
+
+// Prefetch a folder's entries on hover so opening it (and its later
+// life as an ancestor column) has content ready before the slide.
+function handleEntryMouseEnter(entry: DirEntry) {
+  if (!entry.is_dir || ancestorEntriesCache.value.has(entry.path)) {
+    return;
+  }
+
+  void resolveDirectoryContents(entry.path)
+    .then((contents) => {
+      const nextCache = new Map(ancestorEntriesCache.value);
+      nextCache.set(entry.path, contents.entries);
+      ancestorEntriesCache.value = nextCache;
+    })
+    .catch(() => {});
+}
 
 // Re-pin the destination column whenever the pane resizes (info panel
 // toggled, split view dragged, window resized): the layout recomputes
@@ -870,7 +935,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
           <ContextMenuTrigger as-child>
             <header
               class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
-              :title="column.path"
+              :title="displayedColumnPath(column)"
             >
               <button
                 type="button"
@@ -878,7 +943,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                 @click="handleDetailHeaderSort('name')"
               >
                 <span class="file-browser-columns-view__column-header-name">
-                  {{ getPathDisplayName(column.path) }}
+                  {{ getPathDisplayName(displayedColumnPath(column)) }}
                 </span>
                 <ArrowUpIcon
                   v-if="detailSortColumn === 'name' && detailSortDirection === 'asc'"
@@ -1044,6 +1109,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
               :data-drop-target="entry.is_dir || isExecutableDropTarget(entry.path) || undefined"
               :data-drop-kind="isExecutableDropTarget(entry.path) ? 'executable' : undefined"
+              @mouseenter="handleEntryMouseEnter(entry)"
               @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
               @mouseup="column.isCurrent ? handleCurrentEntryMouseUp(entry, $event) : undefined"
               @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
@@ -1257,6 +1323,10 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   padding: 0 4px 8px;
   overflow-anchor: none;
   overscroll-behavior: contain;
+
+  /* Reserve the scrollbar gutter so content width does not jump
+     when a column gains/loses its scrollbar during navigation. */
+  scrollbar-gutter: stable;
 }
 
 .file-browser-columns-view__entry {
