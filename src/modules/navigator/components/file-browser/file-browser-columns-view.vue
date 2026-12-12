@@ -27,6 +27,7 @@ import {
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes, formatDate } from './utils';
 import { isExecutableDropTarget } from './utils/executable-drop';
+import { animateScrollTo, cancelScrollAnimation } from './utils/smooth-scroll';
 import {
   getColumnAncestorPaths,
   isActiveColumnEntry,
@@ -187,53 +188,65 @@ function prefersReducedMotion(): boolean {
 }
 
 function scrollToCurrentColumn(smooth = false) {
+  // Sequence: Vue renders the new columns (nextTick), the browser lays
+  // them out (one rAF), only then measure and start ONE rAF scroll
+  // animation. Measuring/scrolling in the same frame as the width
+  // relayout was the visible jolt; native behavior:'smooth' retargeted
+  // unpredictably on top of it.
   nextTick(() => {
-    const container = containerRef.value;
+    requestAnimationFrame(() => {
+      const container = containerRef.value;
 
-    if (!container) {
-      return;
-    }
+      if (!container) {
+        return;
+      }
 
-    const behavior: ScrollBehavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
+      const reducedMotion = prefersReducedMotion();
+      const animate = smooth && !reducedMotion;
 
-    // Keep the active folder visible inside each ancestor column. Adjust
-    // only that column's vertical scroll: scrollIntoView would also scroll
-    // the container horizontally and pull the destination column back
-    // off the right edge.
-    container
-      .querySelectorAll<HTMLElement>('[data-ancestor-active="true"]')
-      .forEach((element) => {
-        const entries = element.parentElement;
+      // Keep the active folder visible inside each ancestor column.
+      // Adjust only that column's vertical scroll: scrollIntoView would
+      // also scroll the container horizontally and pull the destination
+      // column back off the right edge. Instant when already visible.
+      container
+        .querySelectorAll<HTMLElement>('[data-ancestor-active="true"]')
+        .forEach((element) => {
+          const entries = element.parentElement;
 
-        if (!entries) {
-          return;
-        }
+          if (!entries) {
+            return;
+          }
 
-        const elementRect = element.getBoundingClientRect();
-        const entriesRect = entries.getBoundingClientRect();
+          const elementRect = element.getBoundingClientRect();
+          const entriesRect = entries.getBoundingClientRect();
 
-        if (elementRect.top < entriesRect.top) {
-          entries.scrollTo({
-            top: entries.scrollTop + elementRect.top - entriesRect.top,
-            behavior,
-          });
-        }
-        else if (elementRect.bottom > entriesRect.bottom) {
-          entries.scrollTo({
-            top: entries.scrollTop + elementRect.bottom - entriesRect.bottom,
-            behavior,
-          });
-        }
-      });
+          if (elementRect.top < entriesRect.top) {
+            animateScrollTo(
+              entries,
+              'top',
+              entries.scrollTop + elementRect.top - entriesRect.top,
+              { reducedMotion: !animate },
+            );
+          }
+          else if (elementRect.bottom > entriesRect.bottom) {
+            animateScrollTo(
+              entries,
+              'top',
+              entries.scrollTop + elementRect.bottom - entriesRect.bottom,
+              { reducedMotion: !animate },
+            );
+          }
+        });
 
-    // Destination column pinned fully visible at the right edge; older
-    // columns overflow to the left. Column widths change instantly (no
-    // width transitions), so by this nextTick the layout is final and a
-    // single smooth scroll lands exactly pinned — no delayed snap, no
-    // double movement. Rapid clicks simply retarget the same scroll.
-    container.scrollTo({
-      left: container.scrollWidth,
-      behavior,
+      // Destination column pinned fully visible at the right edge; older
+      // columns overflow to the left. Rapid clicks cancel and retarget
+      // the same rAF animation from its current position — no jump.
+      animateScrollTo(
+        container,
+        'left',
+        container.scrollWidth - container.clientWidth,
+        { reducedMotion: !animate },
+      );
     });
   });
 }
@@ -283,14 +296,22 @@ watch(containerRef, (container) => {
   resizeObserver.observe(container);
 });
 
-onBeforeUnmount(() => resizeObserver?.disconnect());
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+
+  if (containerRef.value) {
+    cancelScrollAnimation(containerRef.value, 'left');
+  }
+});
 
 function handleColumnsWheel(event: WheelEvent) {
-  // Wheel isolation: scrolling over a column scrolls ONLY that column.
-  // Without this, wheel events chain to the outer file-browser ScrollArea
-  // viewport and the whole column strip moves together. Always consume
-  // the event inside the columns view (header/strip included, where
-  // there is no entries scroller) so no ancestor scroller ever moves.
+  // Wheel isolation, native-first: each column's entries element is its
+  // own overflow-y scroller (height chain pinned in file-browser-content),
+  // so a vertical wheel over a column scrolls ONLY that column natively
+  // with correct deltaMode/trackpad handling. We only stop the event
+  // chaining to the outer file-browser ScrollArea viewport. The previous
+  // manual scrollTop handler consumed every wheel event while the
+  // columns did not actually overflow, which killed scrolling entirely.
   if (event.ctrlKey || event.metaKey) {
     return;
   }
@@ -303,21 +324,35 @@ function handleColumnsWheel(event: WheelEvent) {
 
   const action = resolveColumnWheelAction(event, container.clientHeight);
 
-  event.preventDefault();
-  event.stopPropagation();
-
   if (action.axis === 'container') {
+    // Shift+wheel / horizontal trackpad: slide the column strip.
+    event.preventDefault();
+    event.stopPropagation();
     container.scrollLeft += action.delta;
     return;
   }
 
-  const columnElement = (event.target as HTMLElement | null)
-    ?.closest?.('.file-browser-columns-view__column');
-  const entries = columnElement
-    ?.querySelector<HTMLElement>('.file-browser-columns-view__column-entries');
+  const target = event.target as HTMLElement | null;
+  const entries = target?.closest?.('.file-browser-columns-view__column-entries');
 
   if (entries) {
-    entries.scrollTop += action.delta;
+    // Native scroll of this column only; overscroll-behavior: contain
+    // plus stopPropagation keeps ancestors/destination still.
+    event.stopPropagation();
+    return;
+  }
+
+  // Wheel over a column header or collapsed strip: no native scroller
+  // under the cursor, so scroll that column's entries manually.
+  const columnEntries = target
+    ?.closest?.('.file-browser-columns-view__column')
+    ?.querySelector<HTMLElement>('.file-browser-columns-view__column-entries');
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (columnEntries) {
+    columnEntries.scrollTop += action.delta;
   }
 }
 
@@ -544,7 +579,12 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   box-sizing: border-box;
   flex: 1;
   align-items: stretch;
+  overflow-anchor: none;
   overscroll-behavior: contain;
+
+  /* Scroll anchoring fights the rAF scroll animation when column
+     widths relayout on navigation: a visible jolt. We pin the
+     destination column ourselves, so anchoring must stay off. */
 }
 
 .file-browser-columns-view__column {
@@ -677,6 +717,7 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   min-height: 0;
   flex: 1;
   padding: 0 4px 8px;
+  overflow-anchor: none;
   overscroll-behavior: contain;
 }
 

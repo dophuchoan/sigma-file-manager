@@ -566,7 +566,14 @@
     "stats": {
       "title": "נתוני משתמש",
       "description": "היישום שומר נתונים באופן מקומי (תגיות, מועדפים, היסטוריה, פריטים שנפתחו לאחרונה) כדי לאפשר תכונות כמו רשימות לוח המחוונים והחיפוש. נתונים אלה נשמרים בתיקיית היישום.",
-      "openDataDirectory": "פתח את תיקיית הנתונים"
+      "openDataDirectory": "פתח את תיקיית הנתונים",
+      "backupExport": "Export backup",
+      "backupImport": "Import backup",
+      "backupExported": "Backup exported. Copy the file to the other machine and import it there to keep every setting.",
+      "backupImported": "Backup imported. Reloading with your settings...",
+      "backupInvalid": "This file is not a valid Sigma settings backup.",
+      "backupImportTitle": "Import settings backup",
+      "backupImportConfirm": "Replace ALL current settings, tabs and favorites with this backup?\n\nExported: {exportedAt}\nTabs: {tabs}\nFavorites: {favorites}\nSettings sections: {sections}\n\nYour current data is snapshotted first (pre-import backup in the user data folder)."
     },
     "experimental": {
       "defaultFileManager": {

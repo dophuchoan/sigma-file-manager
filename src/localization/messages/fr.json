@@ -537,7 +537,14 @@
     "stats": {
       "title": "Données utilisateur",
       "description": "L'application stocke des données localement (étiquettes, favoris, historique, éléments récemment ouverts) pour activer des fonctionnalités telles que les listes du tableau de bord et la recherche. Ces données sont stockées dans le répertoire de l'application.",
-      "openDataDirectory": "Ouvrir le répertoire des données"
+      "openDataDirectory": "Ouvrir le répertoire des données",
+      "backupExport": "Export backup",
+      "backupImport": "Import backup",
+      "backupExported": "Backup exported. Copy the file to the other machine and import it there to keep every setting.",
+      "backupImported": "Backup imported. Reloading with your settings...",
+      "backupInvalid": "This file is not a valid Sigma settings backup.",
+      "backupImportTitle": "Import settings backup",
+      "backupImportConfirm": "Replace ALL current settings, tabs and favorites with this backup?\n\nExported: {exportedAt}\nTabs: {tabs}\nFavorites: {favorites}\nSettings sections: {sections}\n\nYour current data is snapshotted first (pre-import backup in the user data folder)."
     },
     "experimental": {
       "defaultFileManager": {

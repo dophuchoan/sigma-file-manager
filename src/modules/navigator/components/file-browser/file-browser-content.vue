@@ -207,6 +207,23 @@ function handleViewportScroll(event: Event) {
   padding-inline-end: var(--file-browser-scrollbar-gutter);
 }
 
+/* Miller columns own their scrolling: each column is an independent
+   vertical scroller inside a fixed-height strip. The generic viewport
+   inner wrapper uses min-height:100%, which lets the strip grow as
+   tall as the tallest column — then no column ever overflows, wheel
+   scrolls the whole strip via the outer viewport, and per-column
+   scrollTop is a no-op. Pin the height chain for columns layout. */
+
+.file-browser__content--columns :global(.file-browser__scroll-area-viewport > div) {
+  height: 100%;
+  min-height: 0;
+}
+
+.file-browser__content--columns .file-browser__content-inner {
+  height: 100%;
+  min-height: 0;
+}
+
 :deep(.file-browser-list-view .sigma-ui-scroll-area-scrollbar) {
   z-index: 5;
 }

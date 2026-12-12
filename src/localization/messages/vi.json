@@ -544,7 +544,14 @@
     "stats": {
       "title": "Dữ liệu người dùng",
       "description": "Ứng dụng lưu trữ dữ liệu cục bộ (thẻ, mục yêu thích, lịch sử, các mục đã mở gần đây) để kích hoạt các tính năng như danh sách bảng điều khiển và tìm kiếm. Dữ liệu này được lưu trữ trong thư mục ứng dụng.",
-      "openDataDirectory": "Mở thư mục dữ liệu"
+      "openDataDirectory": "Mở thư mục dữ liệu",
+      "backupExport": "Xuất backup",
+      "backupImport": "Nhập backup",
+      "backupExported": "Đã xuất backup. Chép file sang máy khác và nhập vào để giữ mọi cài đặt.",
+      "backupImported": "Đã nhập backup. Đang tải lại với cài đặt của bạn...",
+      "backupInvalid": "File này không phải backup cài đặt Sigma hợp lệ.",
+      "backupImportTitle": "Nhập backup cài đặt",
+      "backupImportConfirm": "Thay TOÀN BỘ cài đặt, tab và favorites hiện tại bằng backup này?\n\nXuất lúc: {exportedAt}\nTab: {tabs}\nFavorites: {favorites}\nMục cài đặt: {sections}\n\nDữ liệu hiện tại được chụp lại trước (pre-import backup trong thư mục user data)."
     },
     "experimental": {
       "defaultFileManager": {

@@ -537,7 +537,14 @@
     "stats": {
       "title": "Kullanıcı verileri",
       "description": "Uygulama, gösterge paneli listeleri ve arama gibi özellikleri etkinleştirmek için verileri yerel olarak depolar (etiketler, favoriler, geçmiş, son açılan öğeler). Bu veriler uygulama dizininde saklanır.",
-      "openDataDirectory": "Veri dizinini aç"
+      "openDataDirectory": "Veri dizinini aç",
+      "backupExport": "Export backup",
+      "backupImport": "Import backup",
+      "backupExported": "Backup exported. Copy the file to the other machine and import it there to keep every setting.",
+      "backupImported": "Backup imported. Reloading with your settings...",
+      "backupInvalid": "This file is not a valid Sigma settings backup.",
+      "backupImportTitle": "Import settings backup",
+      "backupImportConfirm": "Replace ALL current settings, tabs and favorites with this backup?\n\nExported: {exportedAt}\nTabs: {tabs}\nFavorites: {favorites}\nSettings sections: {sections}\n\nYour current data is snapshotted first (pre-import backup in the user data folder)."
     },
     "experimental": {
       "defaultFileManager": {

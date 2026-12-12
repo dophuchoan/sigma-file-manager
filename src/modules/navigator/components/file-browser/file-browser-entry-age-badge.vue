@@ -38,28 +38,28 @@ const age = computed(() => getEntryAge(props.modifiedTime, Date.now()));
 }
 
 .file-browser-entry-age-badge--minutes {
-  background-color: hsl(350 85% 82%);
-  color: hsl(350 65% 28%);
+  background-color: hsl(4deg 88% 66%);
+  color: hsl(4deg 70% 16%);
 }
 
 .file-browser-entry-age-badge--hours {
-  background-color: hsl(48 90% 78%);
-  color: hsl(38 70% 26%);
+  background-color: hsl(45deg 96% 56%);
+  color: hsl(36deg 80% 16%);
 }
 
 .file-browser-entry-age-badge--days {
-  background-color: hsl(150 55% 74%);
-  color: hsl(155 60% 22%);
+  background-color: hsl(142deg 58% 52%);
+  color: hsl(150deg 65% 13%);
 }
 
 .file-browser-entry-age-badge--weeks {
-  background-color: hsl(190 45% 76%);
-  color: hsl(200 55% 26%);
+  background-color: hsl(186deg 62% 52%);
+  color: hsl(196deg 70% 14%);
 }
 
 .file-browser-entry-age-badge--months,
 .file-browser-entry-age-badge--years {
-  background-color: hsl(220 18% 76%);
-  color: hsl(220 25% 30%);
+  background-color: hsl(216deg 38% 62%);
+  color: hsl(220deg 45% 16%);
 }
 </style>

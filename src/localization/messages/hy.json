@@ -566,7 +566,14 @@
     "stats": {
       "title": "Օգտատիրոջ տվյալներ",
       "description": "Ծրագիրը պահում է տվյլաները լոկալ (թեգեր, սիրվածներ, պատմություն, վերջերս բացված իրեր)։ Այս տվյլաները պահվում են ծրագրի պանակում։",
-      "openDataDirectory": "Բացել ծրագրի պանակը"
+      "openDataDirectory": "Բացել ծրագրի պանակը",
+      "backupExport": "Export backup",
+      "backupImport": "Import backup",
+      "backupExported": "Backup exported. Copy the file to the other machine and import it there to keep every setting.",
+      "backupImported": "Backup imported. Reloading with your settings...",
+      "backupInvalid": "This file is not a valid Sigma settings backup.",
+      "backupImportTitle": "Import settings backup",
+      "backupImportConfirm": "Replace ALL current settings, tabs and favorites with this backup?\n\nExported: {exportedAt}\nTabs: {tabs}\nFavorites: {favorites}\nSettings sections: {sections}\n\nYour current data is snapshotted first (pre-import backup in the user data folder)."
     },
     "experimental": {
       "defaultFileManager": {
