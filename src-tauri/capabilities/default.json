@@ -55,6 +55,7 @@
     },
     "dialog:allow-open",
     "dialog:allow-save",
+    "dialog:allow-message",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
     "global-shortcut:allow-unregister-all",
