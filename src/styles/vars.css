@@ -75,7 +75,7 @@
   --muted: 220 14.3% 95.9%;
   --muted-foreground: 220 8.9% 46.1%;
   --popover: 0 0% 100%;
-  --menu-surface: 0 0% 100%;
+  --menu-surface: 0 0% 100% / 92%;
   --popover-foreground: 224 71.4% 4.1%;
   --card: 0 0% 100%;
   --card-foreground: 224 71.4% 4.1%;
@@ -110,8 +110,8 @@
   --muted-foreground: 0 0% 62%;
   --popover: 225 10% 16% / 60%;
 
-  /* Fully opaque: submenus must never show the parent menu through them */
-  --menu-surface: 225 10% 16%;
+  /* Slightly translucent, identical for menu and submenu: no frame/seam */
+  --menu-surface: 225 10% 16% / 90%;
   --popover-foreground: 0 0% 75%;
   --card: 225 10% 16% / 80%;
   --card-foreground: 210 20% 98%;

@@ -48,7 +48,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   padding: 8px;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  background-color: rgb(255 255 255) !important;
+  background-color: rgb(255 255 255 / 92%) !important;
   opacity: 1;
   backdrop-filter: none !important;
   box-shadow: var(--shadow-md);
@@ -90,6 +90,6 @@ const forwarded = useForwardPropsEmits(props, emits);
 }
 
 .dark .sigma-ui-context-menu-sub-content {
-  background-color: rgb(32 36 43) !important;
+  background-color: rgb(32 36 43 / 90%) !important;
 }
 </style>

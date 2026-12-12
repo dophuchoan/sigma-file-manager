@@ -65,7 +65,7 @@ function handleCloseAutoFocus(event: Event) {
   padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  background-color: rgb(255 255 255) !important;
+  background-color: rgb(255 255 255 / 92%) !important;
   opacity: 1;
   backdrop-filter: none !important;
   box-shadow: var(--shadow-lg);
@@ -106,6 +106,6 @@ function handleCloseAutoFocus(event: Event) {
 }
 
 .dark .sigma-ui-dropdown-menu-content {
-  background-color: rgb(32 36 43) !important;
+  background-color: rgb(32 36 43 / 90%) !important;
 }
 </style>

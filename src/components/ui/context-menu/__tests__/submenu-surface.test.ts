@@ -8,15 +8,17 @@ function read(path: string) {
 }
 
 describe('context submenu surface', () => {
-  it('shares the fully opaque menu surface with the parent menu', () => {
+  it('shares the slightly translucent menu surface with the parent menu', () => {
     const content = read('src/components/ui/context-menu/context-menu-content.vue');
     const subContent = read('src/components/ui/context-menu/context-menu-sub-content.vue');
     const vars = read('src/styles/vars.css');
 
-    expect(content).toContain('background-color: rgb(32 36 43) !important');
-    expect(subContent).toContain('background-color: rgb(32 36 43) !important');
-    expect(vars).toContain('--menu-surface: 225 10% 16%;');
-    expect(vars).not.toContain('--menu-surface: 225 10% 16% /');
+    expect(content).toContain('background-color: rgb(32 36 43 / 90%) !important');
+    expect(content).toContain('background-color: rgb(255 255 255 / 92%) !important');
+    expect(subContent).toContain('background-color: rgb(32 36 43 / 90%) !important');
+    expect(subContent).toContain('background-color: rgb(255 255 255 / 92%) !important');
+    expect(vars).toContain('--menu-surface: 225 10% 16% / 90%;');
+    expect(vars).toContain('--menu-surface: 0 0% 100% / 92%;');
     expect(content).toContain('backdrop-filter: none !important');
     // Above the infusion background overlay (fixed, z-index 100),
     // which otherwise tints menus transparent over the image.
