@@ -11,6 +11,7 @@ import {
   getColumnAncestorPaths,
   isActiveColumnEntry,
   resolveColumnLayout,
+  resolveColumnWheelAction,
   sortColumnEntries,
 } from '../file-browser-columns';
 
@@ -250,5 +251,76 @@ describe('resolveColumnLayout', () => {
       expect(onlyStripsOverflow).toBe(true);
       expect(current?.width).toBeLessThanOrEqual(containerWidth);
     }
+  });
+});
+
+describe('resolveColumnWheelAction', () => {
+  it('scrolls only the hovered column on vertical wheel', () => {
+    expect(resolveColumnWheelAction(
+      {
+        deltaX: 0,
+        deltaY: 120,
+        deltaMode: 0,
+        shiftKey: false,
+      },
+      600,
+    )).toEqual({
+      axis: 'column',
+      delta: 120,
+    });
+  });
+
+  it('scrolls the container horizontally on shift+wheel and trackpad horizontal', () => {
+    expect(resolveColumnWheelAction(
+      {
+        deltaX: 0,
+        deltaY: -120,
+        deltaMode: 0,
+        shiftKey: true,
+      },
+      600,
+    )).toEqual({
+      axis: 'container',
+      delta: -120,
+    });
+    expect(resolveColumnWheelAction(
+      {
+        deltaX: 80,
+        deltaY: 10,
+        deltaMode: 0,
+        shiftKey: false,
+      },
+      600,
+    )).toEqual({
+      axis: 'container',
+      delta: 80,
+    });
+  });
+
+  it('normalizes line and page delta modes to pixels', () => {
+    expect(resolveColumnWheelAction(
+      {
+        deltaX: 0,
+        deltaY: 3,
+        deltaMode: 1,
+        shiftKey: false,
+      },
+      600,
+    )).toEqual({
+      axis: 'column',
+      delta: 48,
+    });
+    expect(resolveColumnWheelAction(
+      {
+        deltaX: 0,
+        deltaY: 1,
+        deltaMode: 2,
+        shiftKey: false,
+      },
+      600,
+    )).toEqual({
+      axis: 'column',
+      delta: 600,
+    });
   });
 });

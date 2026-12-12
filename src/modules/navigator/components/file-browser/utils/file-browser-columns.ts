@@ -246,3 +246,50 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
     };
   });
 }
+
+export interface ColumnWheelInput {
+  deltaX: number;
+  deltaY: number;
+  deltaMode: number;
+  shiftKey: boolean;
+}
+
+export interface ColumnWheelAction {
+  /** `column`: scroll only the hovered column vertically. `container`: scroll columns horizontally. */
+  axis: 'column' | 'container';
+  delta: number;
+}
+
+/**
+ * Normalizes a wheel event over Miller columns. Vertical wheel scrolls
+ * only the column under the cursor; Shift+wheel and horizontal wheel
+ * (trackpad) scroll the column container horizontally. Line/page delta
+ * modes are converted to pixels so Firefox-style events match Chrome.
+ */
+export function resolveColumnWheelAction(
+  input: ColumnWheelInput,
+  pageHeight: number,
+): ColumnWheelAction {
+  const unit = input.deltaMode === 1 ? 16 : input.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
+  const deltaX = input.deltaX * unit;
+  const deltaY = input.deltaY * unit;
+
+  if (input.shiftKey) {
+    return {
+      axis: 'container',
+      delta: deltaX || deltaY,
+    };
+  }
+
+  if (Math.abs(deltaX) > Math.abs(deltaY)) {
+    return {
+      axis: 'container',
+      delta: deltaX,
+    };
+  }
+
+  return {
+    axis: 'column',
+    delta: deltaY,
+  };
+}

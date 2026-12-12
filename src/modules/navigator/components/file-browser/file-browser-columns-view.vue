@@ -29,6 +29,7 @@ import {
   getColumnAncestorPaths,
   isActiveColumnEntry,
   resolveColumnLayout,
+  resolveColumnWheelAction,
   sortColumnEntries,
   type ColumnLayoutState,
 } from './utils/file-browser-columns';
@@ -282,6 +283,42 @@ watch(containerRef, (container) => {
 
 onBeforeUnmount(() => resizeObserver?.disconnect());
 
+function handleColumnsWheel(event: WheelEvent) {
+  // Wheel isolation: scrolling over a column scrolls ONLY that column.
+  // Without this, wheel events chain to the outer file-browser ScrollArea
+  // viewport and the whole column strip moves together. Always consume
+  // the event inside the columns view (header/strip included, where
+  // there is no entries scroller) so no ancestor scroller ever moves.
+  if (event.ctrlKey || event.metaKey) {
+    return;
+  }
+
+  const container = containerRef.value;
+
+  if (!container) {
+    return;
+  }
+
+  const action = resolveColumnWheelAction(event, container.clientHeight);
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (action.axis === 'container') {
+    container.scrollLeft += action.delta;
+    return;
+  }
+
+  const columnElement = (event.target as HTMLElement | null)
+    ?.closest?.('.file-browser-columns-view__column');
+  const entries = columnElement
+    ?.querySelector<HTMLElement>('.file-browser-columns-view__column-entries');
+
+  if (entries) {
+    entries.scrollTop += action.delta;
+  }
+}
+
 function handleAncestorEntryClick(entry: DirEntry, column: MillerColumn) {
   if (entry.is_dir) {
     // OneCommander feel: a single click on a folder in an ancestor column
@@ -340,6 +377,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
     class="file-browser-columns-view"
     data-e2e-root="file-browser-columns"
     @contextmenu.self="ctx.handleBackgroundContextMenu"
+    @wheel="handleColumnsWheel"
   >
     <section
       v-for="column in columns"
@@ -502,6 +540,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   box-sizing: border-box;
   flex: 1;
   align-items: stretch;
+  overscroll-behavior: contain;
 }
 
 .file-browser-columns-view__column {
@@ -634,6 +673,7 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   min-height: 0;
   flex: 1;
   padding: 0 4px 8px;
+  overscroll-behavior: contain;
 }
 
 .file-browser-columns-view__entry {

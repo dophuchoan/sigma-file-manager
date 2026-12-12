@@ -1809,10 +1809,11 @@ onUnmounted(() => {
    actions, window controls) stays on top unchanged. */
 
 .navigator-page--true-dual {
-  /* Slim top area: content starts 36px from the window top instead of
-     below the full 48px window toolbar; the toolbar overlay (window
-     controls + drag, tab-bar excluded from drag) stays on top. */
-  --dual-top-offset: 36px;
+  /* Content must start below the full window toolbar overlay: starting
+     at 36px put the top tab bar under the 48px toolbar and clipped its
+     upper half. The slim look comes from the 34px tab bars and 32px
+     toolbars below, not from overlapping the window toolbar. */
+  --dual-top-offset: var(--window-toolbar-height);
 
   height: 100vh;
   margin-top: calc(-1 * var(--window-toolbar-height));

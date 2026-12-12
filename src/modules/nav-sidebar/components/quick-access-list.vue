@@ -346,13 +346,13 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
   flex-direction: column;
   padding: 6px;
   padding-top: 0;
-  gap: 6px;
+  gap: 14px;
 }
 
 .quick-access-list__sections :deep(.sortable-list__items) {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 14px;
 }
 
 .quick-access-list__tag-group {
