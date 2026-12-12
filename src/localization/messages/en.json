@@ -1050,6 +1050,7 @@
     },
     "name": "Name",
     "size": "Size",
+    "age": "Age",
     "modified": "Modified",
     "listModifiedDate": {
       "todayAt": "Today at {time}",

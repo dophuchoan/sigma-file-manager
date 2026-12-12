@@ -304,6 +304,10 @@ export type DateTime = {
 };
 
 export type ListColumnVisibility = {
+  // Age badge column (destination column + badge inside list Modified
+  // cell). Optional so settings files from before it existed still load;
+  // absent means visible.
+  age?: boolean;
   kind: boolean;
   links: boolean;
   linkTarget: boolean;
@@ -325,6 +329,13 @@ export type ListColumnWidths = {
   kind?: number;
   links?: number;
   linkStatus?: number;
+};
+
+/** Resizable Age/Size/Modified widths in the Miller destination column. */
+export type DetailColumnWidths = {
+  age?: number;
+  size?: number;
+  modified?: number;
 };
 
 export type ListColumnFlexWeights = {
@@ -451,6 +462,7 @@ export type UserSettingsNavigator = {
   listColumnWidths: ListColumnWidths;
   listColumnFlexWeights: ListColumnFlexWeights;
   listColumnOrder: ListColumnOrder;
+  detailColumnWidths?: DetailColumnWidths;
   listSortColumn: ListSortColumn | null;
   listSortDirection: ListSortDirection;
   gridSortColumn: ListSortColumn | null;

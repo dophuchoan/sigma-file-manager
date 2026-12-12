@@ -45,6 +45,7 @@ export interface FileBrowserListColumnsContext {
   updateColumnResize: (columnId: FileBrowserListColumnId, width: number) => void;
   finishColumnResize: (columnId: FileBrowserListColumnId) => Promise<void>;
   cancelColumnResize: () => void;
+  resetColumnWidth: (columnId: FileBrowserListColumnId) => Promise<void>;
 }
 
 const FILE_BROWSER_LIST_COLUMNS_KEY: InjectionKey<FileBrowserListColumnsContext> = Symbol('fileBrowserListColumns');
@@ -238,6 +239,15 @@ export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
     clearResizeState();
   }
 
+  async function resetColumnWidth(columnId: FileBrowserListColumnId) {
+    const savedWidths = { ...userSettingsStore.userSettings.navigator.listColumnWidths };
+    const savedFlexWeights = { ...userSettingsStore.userSettings.navigator.listColumnFlexWeights };
+    delete savedWidths[columnId];
+    delete savedFlexWeights[columnId];
+    await userSettingsStore.set('navigator.listColumnWidths', savedWidths);
+    await userSettingsStore.set('navigator.listColumnFlexWeights', savedFlexWeights);
+  }
+
   watch(listColumnsTemplate, async () => {
     if (activeResizeColumnId.value !== null) {
       return;
@@ -258,6 +268,7 @@ export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
     updateColumnResize,
     finishColumnResize,
     cancelColumnResize,
+    resetColumnWidth,
   };
 
   provide(FILE_BROWSER_LIST_COLUMNS_KEY, context);

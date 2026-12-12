@@ -367,7 +367,7 @@ export function getVisibleListColumnDefinitions(
         return false;
       }
 
-      return columnVisibility[definition.visibilityKey];
+      return columnVisibility[definition.visibilityKey] === true;
     });
 
   return [nameColumn, ...orderedOptionalColumns];

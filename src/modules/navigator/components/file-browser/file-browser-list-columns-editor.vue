@@ -165,6 +165,22 @@ async function compactColumnWidths() {
         aria-hidden="true"
       />
       <Checkbox
+        id="column-age"
+        :model-value="columnVisibility.age !== false"
+        @update:model-value="toggleColumnVisibility('age', $event as boolean)"
+      />
+      <Label
+        class="file-browser-list-view__columns-option-label"
+        for="column-age"
+      >{{ t('fileBrowser.age') }}</Label>
+    </div>
+
+    <div class="file-browser-list-view__columns-option">
+      <span
+        class="file-browser-list-view__columns-drag-handle-spacer"
+        aria-hidden="true"
+      />
+      <Checkbox
         id="column-link-target"
         :model-value="columnVisibility.linkTarget"
         @update:model-value="toggleColumnVisibility('linkTarget', $event as boolean)"

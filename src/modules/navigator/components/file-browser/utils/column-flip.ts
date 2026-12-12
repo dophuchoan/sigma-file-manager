@@ -34,10 +34,14 @@ export interface ColumnFlipItem {
   toOpacity: number;
 }
 
-export const COLUMN_FLIP_DURATION_MS = 280;
-export const COLUMN_FLIP_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+// Frame analysis of OneCommander reference recording: a page-slide
+// runs ~450-500ms with a gentle ease-out; 280ms easeOutQuint moved
+// most of the distance in the first frames and read as a jump/flash
+// in the Sigma recording (destination swapped between 15fps frames).
+export const COLUMN_FLIP_DURATION_MS = 440;
+export const COLUMN_FLIP_EASING = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
 /** How far entering/exiting columns slide sideways, page-turn style. */
-export const COLUMN_FLIP_SLIDE_PX = 56;
+export const COLUMN_FLIP_SLIDE_PX = 96;
 
 /**
  * Whether a navigation should page-slide: deeper, shallower, and
@@ -88,7 +92,9 @@ export function resolveColumnFlipPlan(
         fromWidth: 0,
         toWidth: rect.width,
         fromTranslateX: COLUMN_FLIP_SLIDE_PX,
-        fromOpacity: 0,
+        // No fade-in: OneCommander slides the new page in solid. Fading
+        // from transparent read as a flash on double-click open.
+        fromOpacity: 1,
         toOpacity: 1,
       });
     }

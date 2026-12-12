@@ -22,6 +22,7 @@ const {
   updateColumnResize,
   finishColumnResize,
   cancelColumnResize,
+  resetColumnWidth,
 } = useFileBrowserListColumns();
 const { isRtl } = useTextDirection();
 const resizeDeltaMultiplier = computed(() => isRtl.value ? -1 : 1);
@@ -91,6 +92,8 @@ function handleResizePointerDown(event: PointerEvent) {
         'file-browser-list-view__header-resize-handle--active': activeResizeColumnId === props.columnId,
       }"
       @pointerdown="handleResizePointerDown"
+      @dblclick.stop="resetColumnWidth(props.columnId)"
+      @click.stop
     />
   </div>
 </template>

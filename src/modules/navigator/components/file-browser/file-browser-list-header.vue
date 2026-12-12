@@ -18,6 +18,7 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
   TriangleAlertIcon,
+  CheckIcon,
 } from '@lucide/vue';
 import type { ListSortColumn } from '@/types/user-settings';
 import { getNextNavigatorSortDirection } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
@@ -27,6 +28,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserListColumns } from './composables/use-file-browser-list-columns';
 import { useFileBrowserVisibleListColumns } from './composables/use-file-browser-visible-list-columns';
@@ -73,6 +80,13 @@ async function handleColumnHeaderClick(column: ListSortColumn) {
     listSortColumn: column,
     listSortDirection: 'asc',
   });
+}
+
+async function toggleDetailVisibility(column: 'age' | 'size' | 'modified') {
+  const current = column === 'age'
+    ? columnVisibility.value.age !== false
+    : columnVisibility.value[column];
+  await userSettingsStore.set(`navigator.listColumnVisibility.${column}`, !current);
 }
 
 const headerScrollRef = ref<HTMLElement | null>(null);
@@ -160,87 +174,114 @@ defineExpose({
 
 <template>
   <div class="file-browser-list-view__header-container">
-    <div
-      class="file-browser-list-view__header-layout"
-      :class="{ 'file-browser-list-view__header-layout--fill-column-width': listColumnFillWidth }"
-    >
-      <div
-        ref="headerScrollRef"
-        class="file-browser-list-view__header-scroll"
-      >
+    <ContextMenu>
+      <ContextMenuTrigger as-child>
         <div
-          ref="headerGridRef"
-          class="file-browser-list-view__header"
+          class="file-browser-list-view__header-layout"
+          :class="{ 'file-browser-list-view__header-layout--fill-column-width': listColumnFillWidth }"
         >
-          <FileBrowserListHeaderCell column-id="name">
-            <button
-              type="button"
-              class="file-browser-list-view__header-item file-browser-list-view__header-item--sortable file-browser-list-view__header-name"
-              @click="handleColumnHeaderClick('name')"
+          <div
+            ref="headerScrollRef"
+            class="file-browser-list-view__header-scroll"
+          >
+            <div
+              ref="headerGridRef"
+              class="file-browser-list-view__header"
             >
-              {{ t('fileBrowser.name') }}
-              <ArrowUpIcon
-                v-if="listSortColumn === 'name' && listSortDirection === 'asc'"
-                :size="12"
-                class="file-browser-list-view__header-sort-icon"
-              />
-              <ArrowDownIcon
-                v-else-if="listSortColumn === 'name' && listSortDirection === 'desc'"
-                :size="12"
-                class="file-browser-list-view__header-sort-icon"
-              />
-            </button>
-          </FileBrowserListHeaderCell>
-          <FileBrowserListSortableColumn
-            v-for="column in visibleOptionalListColumns"
-            :key="column.id"
-            :column-id="column.id"
-            :list-sort-column="listSortColumn"
-            :list-sort-direction="listSortDirection"
-            @sort="handleColumnHeaderClick"
-          />
-        </div>
-      </div>
-      <div class="file-browser-list-view__header-columns-actions">
-        <Popover
-          :open="isColumnsPopoverOpen"
-          @update:open="isColumnsPopoverOpen = $event"
-        >
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <PopoverTrigger as-child>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  class="file-browser-list-view__columns-button"
+              <FileBrowserListHeaderCell column-id="name">
+                <button
+                  type="button"
+                  class="file-browser-list-view__header-item file-browser-list-view__header-item--sortable file-browser-list-view__header-name"
+                  @click="handleColumnHeaderClick('name')"
                 >
-                  <Columns3Icon :size="14" />
-                  <span
-                    v-if="showCheckedLinkColumnPerformanceWarning"
-                    class="file-browser-list-view__columns-button-warning"
-                    :aria-label="t('fileBrowser.linkMetadataPerformanceWarning')"
-                  >
-                    <TriangleAlertIcon :size="9" />
-                  </span>
-                </Button>
-              </PopoverTrigger>
-            </TooltipTrigger>
-            <PopoverContent
-              :side="'bottom'"
-              :align="'end'"
-              class="file-browser-list-view__columns-popover"
-            >
-              <FileBrowserListColumnsEditor
-                :show-link-column-performance-warning="showLinkColumnPerformanceWarning"
+                  {{ t('fileBrowser.name') }}
+                  <ArrowUpIcon
+                    v-if="listSortColumn === 'name' && listSortDirection === 'asc'"
+                    :size="12"
+                    class="file-browser-list-view__header-sort-icon"
+                  />
+                  <ArrowDownIcon
+                    v-else-if="listSortColumn === 'name' && listSortDirection === 'desc'"
+                    :size="12"
+                    class="file-browser-list-view__header-sort-icon"
+                  />
+                </button>
+              </FileBrowserListHeaderCell>
+              <FileBrowserListSortableColumn
+                v-for="column in visibleOptionalListColumns"
+                :key="column.id"
+                :column-id="column.id"
+                :list-sort-column="listSortColumn"
+                :list-sort-direction="listSortDirection"
+                @sort="handleColumnHeaderClick"
               />
-            </PopoverContent>
-            <TooltipContent>
-              {{ t('fileBrowser.columns') }}
-            </TooltipContent>
-          </Tooltip>
-        </Popover>
-      </div>
-    </div>
+            </div>
+          </div>
+          <div class="file-browser-list-view__header-columns-actions">
+            <Popover
+              :open="isColumnsPopoverOpen"
+              @update:open="isColumnsPopoverOpen = $event"
+            >
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <PopoverTrigger as-child>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      class="file-browser-list-view__columns-button"
+                    >
+                      <Columns3Icon :size="14" />
+                      <span
+                        v-if="showCheckedLinkColumnPerformanceWarning"
+                        class="file-browser-list-view__columns-button-warning"
+                        :aria-label="t('fileBrowser.linkMetadataPerformanceWarning')"
+                      >
+                        <TriangleAlertIcon :size="9" />
+                      </span>
+                    </Button>
+                  </PopoverTrigger>
+                </TooltipTrigger>
+                <PopoverContent
+                  :side="'bottom'"
+                  :align="'end'"
+                  class="file-browser-list-view__columns-popover"
+                >
+                  <FileBrowserListColumnsEditor
+                    :show-link-column-performance-warning="showLinkColumnPerformanceWarning"
+                  />
+                </PopoverContent>
+                <TooltipContent>
+                  {{ t('fileBrowser.columns') }}
+                </TooltipContent>
+              </Tooltip>
+            </Popover>
+          </div>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem @select="toggleDetailVisibility('age')">
+          <CheckIcon
+            :size="14"
+            :class="{ 'file-browser-list-view__detail-check--off': columnVisibility.age === false }"
+          />
+          {{ t('fileBrowser.age') }}
+        </ContextMenuItem>
+        <ContextMenuItem @select="toggleDetailVisibility('size')">
+          <CheckIcon
+            :size="14"
+            :class="{ 'file-browser-list-view__detail-check--off': !columnVisibility.size }"
+          />
+          {{ t('fileBrowser.size') }}
+        </ContextMenuItem>
+        <ContextMenuItem @select="toggleDetailVisibility('modified')">
+          <CheckIcon
+            :size="14"
+            :class="{ 'file-browser-list-view__detail-check--off': !columnVisibility.modified }"
+          />
+          {{ t('fileBrowser.modified') }}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   </div>
 </template>
 
@@ -309,6 +350,10 @@ defineExpose({
   height: 28px;
   flex-shrink: 0;
   color: hsl(var(--muted-foreground));
+}
+
+.file-browser-list-view__detail-check--off {
+  opacity: 0;
 }
 
 .file-browser-list-view__columns-button-warning {

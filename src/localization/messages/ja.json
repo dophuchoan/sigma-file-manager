@@ -1164,7 +1164,8 @@
     "executableDropDescription": "The following program will be launched:",
     "executableDropFiles": "With {count} dropped file(s) as arguments:",
     "executableDropRun": "Run",
-    "executableDropFailed": "Failed to launch program"
+    "executableDropFailed": "Failed to launch program",
+    "age": "Age"
   },
   "openWith": {
     "loadingPrograms": "プログラムを読み込み中...",

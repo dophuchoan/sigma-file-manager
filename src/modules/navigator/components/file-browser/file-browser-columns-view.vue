@@ -8,9 +8,24 @@ import {
   computed, nextTick, onBeforeUnmount, ref, watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ChevronRightIcon } from '@lucide/vue';
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronRightIcon } from '@lucide/vue';
 import type { DirEntry } from '@/types/dir-entry';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import type { ListSortColumn } from '@/types/user-settings';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
+import { getNextNavigatorSortDirection } from './utils/file-browser-sort-columns';
+import {
+  clampDetailColumnWidth,
+  resolveDetailColumnWidths,
+  resolveVisibleDetailColumns,
+  type DetailColumnId,
+} from './utils/detail-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { resolveDirectoryContents } from '@/utils/virtual-locations';
 import { getPathDisplayName } from '@/utils/normalize-path';
@@ -88,10 +103,34 @@ function displayPathsFor(paths: string[]): string[] {
 // entries (non-interactive) until the new ones arrive, so the page
 // slide carries real content the whole way.
 const settledCurrentEntries = ref<DirEntry[]>([]);
+// While a page-slide runs, keep showing the previous destination
+// entries even after the new folder loads: swapping content mid-slide
+// (double-click open loads fast) popped/flashed inside the moving
+// column. The hold releases when the slide ends.
+const flipEntriesHold = ref(false);
+let flipEntriesHoldTimer: ReturnType<typeof setTimeout> | null = null;
+
+function holdEntriesForFlip() {
+  flipEntriesHold.value = true;
+
+  if (flipEntriesHoldTimer) {
+    clearTimeout(flipEntriesHoldTimer);
+  }
+
+  flipEntriesHoldTimer = setTimeout(() => {
+    flipEntriesHold.value = false;
+    flipEntriesHoldTimer = null;
+    settledCurrentEntries.value = ctx.entries.value;
+  }, COLUMN_FLIP_DURATION_MS);
+}
 
 watch(
   () => [ctx.isLoading.value, ctx.entries.value] as const,
   ([isLoading, entries]) => {
+    if (flipEntriesHold.value && settledCurrentEntries.value.length > 0) {
+      return;
+    }
+
     if (!isLoading || entries.length > 0) {
       settledCurrentEntries.value = entries;
     }
@@ -100,13 +139,17 @@ watch(
 );
 
 const displayedCurrentEntries = computed<DirEntry[]>(() => (
-  ctx.isLoading.value && ctx.entries.value.length === 0
+  (ctx.isLoading.value && ctx.entries.value.length === 0)
+  || (flipEntriesHold.value && settledCurrentEntries.value.length > 0
+    && ctx.entries.value !== settledCurrentEntries.value)
     ? settledCurrentEntries.value
     : ctx.entries.value
 ));
 
 const isShowingStaleEntries = computed(() => (
-  ctx.isLoading.value && ctx.entries.value.length === 0 && settledCurrentEntries.value.length > 0
+  displayedCurrentEntries.value === settledCurrentEntries.value
+  && settledCurrentEntries.value.length > 0
+  && ctx.entries.value !== settledCurrentEntries.value
 ));
 
 const columns = computed<MillerColumn[]>(() => {
@@ -170,8 +213,132 @@ function columnSections(column: MillerColumn): FileBrowserEntrySection[] {
   }];
 }
 
-const showEntrySize = computed(() => currentColumnWidth.value >= 340);
-const showEntryModified = computed(() => currentColumnWidth.value >= 430);
+// Detail columns (Age/Size/Modified) in the destination column:
+// filename first — name flexes with a generous minimum, info columns
+// have tuned default widths, are drag-resizable, can be hidden from
+// the header context menu, and drop out (Modified, Size, Age) before
+// the name truncates on narrow panes. Widths/visibility persist in
+// user-settings, so the settings-only backup carries them.
+const detailWidths = computed(() => resolveDetailColumnWidths(
+  userSettingsStore.userSettings.navigator.detailColumnWidths,
+));
+const detailVisibility = computed(() => {
+  const visibility = userSettingsStore.userSettings.navigator.listColumnVisibility;
+
+  return {
+    age: visibility.age !== false,
+    size: visibility.size,
+    modified: visibility.modified,
+  };
+});
+const visibleDetail = computed(() => resolveVisibleDetailColumns(
+  currentColumnWidth.value,
+  detailVisibility.value,
+  detailWidths.value,
+));
+const showEntryAge = computed(() => visibleDetail.value.age);
+const showEntrySize = computed(() => visibleDetail.value.size);
+const showEntryModified = computed(() => visibleDetail.value.modified);
+
+const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
+  userSettingsStore.userSettings.navigator,
+  ctx.currentPath.value,
+));
+const detailSortColumn = computed(() => appliedFolderSettings.value.listSortColumn);
+const detailSortDirection = computed(() => appliedFolderSettings.value.listSortDirection);
+
+async function handleDetailHeaderSort(column: ListSortColumn) {
+  if (detailSortColumn.value === column) {
+    await persistNavigatorOptions({ folder: ctx.currentPath.value }, {
+      listSortDirection: getNextNavigatorSortDirection(detailSortDirection.value),
+    });
+    return;
+  }
+
+  await persistNavigatorOptions({ folder: ctx.currentPath.value }, {
+    listSortColumn: column,
+    listSortDirection: 'asc',
+  });
+}
+
+async function toggleDetailColumn(columnId: DetailColumnId) {
+  await userSettingsStore.set(
+    `navigator.listColumnVisibility.${columnId}`,
+    !detailVisibility.value[columnId],
+  );
+}
+
+async function resetDetailColumnWidth(columnId: DetailColumnId) {
+  const saved = { ...userSettingsStore.userSettings.navigator.detailColumnWidths };
+  delete saved[columnId];
+  await userSettingsStore.set('navigator.detailColumnWidths', saved);
+}
+
+// Dragging a separator resizes the info column to its right: moving
+// left widens it (name gives room), moving right narrows it (name
+// gains). Preview is local; the width persists on release. The drag
+// stops propagation so it never triggers sort or navigation.
+const detailResizePreview = ref<Partial<Record<DetailColumnId, number>>>({});
+
+function detailWidthStyle(columnId: DetailColumnId) {
+  const width = detailResizePreview.value[columnId] ?? detailWidths.value[columnId];
+  return { width: `${width}px` };
+}
+
+function handleDetailResizePointerDown(columnId: DetailColumnId, event: PointerEvent) {
+  if (event.button !== 0) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  const handle = event.currentTarget as HTMLElement;
+  const startX = event.clientX;
+  const startWidth = detailWidths.value[columnId];
+  const pointerId = event.pointerId;
+
+  handle.setPointerCapture(pointerId);
+  document.body.style.cursor = 'col-resize';
+  document.body.style.userSelect = 'none';
+
+  function onMove(moveEvent: PointerEvent) {
+    if (moveEvent.pointerId !== pointerId) {
+      return;
+    }
+
+    detailResizePreview.value = {
+      ...detailResizePreview.value,
+      [columnId]: clampDetailColumnWidth(columnId, startWidth - (moveEvent.clientX - startX)),
+    };
+  }
+
+  async function onEnd(endEvent: PointerEvent) {
+    if (endEvent.pointerId !== pointerId) {
+      return;
+    }
+
+    handle.removeEventListener('pointermove', onMove);
+    handle.removeEventListener('pointerup', onEnd);
+    handle.removeEventListener('pointercancel', onEnd);
+    document.body.style.removeProperty('cursor');
+    document.body.style.removeProperty('user-select');
+
+    const preview = detailResizePreview.value[columnId];
+    detailResizePreview.value = {};
+
+    if (endEvent.type !== 'pointercancel' && preview !== undefined) {
+      await userSettingsStore.set('navigator.detailColumnWidths', {
+        ...userSettingsStore.userSettings.navigator.detailColumnWidths,
+        [columnId]: preview,
+      });
+    }
+  }
+
+  handle.addEventListener('pointermove', onMove);
+  handle.addEventListener('pointerup', onEnd);
+  handle.addEventListener('pointercancel', onEnd);
+}
 
 function columnStyle(column: MillerColumn) {
   return {
@@ -306,6 +473,7 @@ function capturePendingFlip(nextPaths: string[]) {
   }
 
   cancelColumnFlip();
+  holdEntriesForFlip();
   pendingFlip = previousRects.length
     ? {
         previousRects,
@@ -504,8 +672,14 @@ watch(containerRef, (container) => {
 
     if (Math.abs(width - containerWidth.value) > 0.5) {
       containerWidth.value = width;
-      cancelColumnFlip();
-      scrollToCurrentColumn();
+
+      // A resize during the page-slide (info panel reacting to the
+      // double-click selection/open) used to cancel the FLIP and snap
+      // to the final layout: the visible flash. Let the slide finish
+      // at the new natural widths instead of cancelling it.
+      if (!flipAnimations.length) {
+        scrollToCurrentColumn();
+      }
     }
   });
   resizeObserver.observe(container);
@@ -572,7 +746,23 @@ function handleColumnsWheel(event: WheelEvent) {
   }
 }
 
+// Ancestor folders navigate on the FIRST click, so the second click of
+// a double-click lands on whatever destination entry is now under the
+// cursor and repaints selection (or opens deeper). Swallow destination
+// mouseups for a beat after an ancestor navigation.
+let lastAncestorNavigationAt = 0;
+
+function handleCurrentEntryMouseUp(entry: DirEntry, event: MouseEvent) {
+  if (Date.now() - lastAncestorNavigationAt < 350) {
+    return;
+  }
+
+  ctx.onEntryMouseUp(entry, event);
+}
+
 function handleAncestorEntryClick(entry: DirEntry, column: MillerColumn) {
+  lastAncestorNavigationAt = Date.now();
+
   if (entry.is_dir) {
     // OneCommander feel: a single click on a folder in an ancestor column
     // navigates into it and rebuilds the columns to its right.
@@ -596,6 +786,7 @@ function handleAncestorEntryDoubleClick(entry: DirEntry) {
 }
 
 function handleCollapsedColumnClick(column: MillerColumn) {
+  lastAncestorNavigationAt = Date.now();
   // Clicking a collapsed strip navigates to that folder; it becomes the
   // destination column and the chain re-expands around it.
   void ctx.navigateToPath(column.path);
@@ -617,6 +808,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   }
 
   if (!column.isCurrent) {
+    lastAncestorNavigationAt = Date.now();
     void ctx.navigateToPath(column.path);
   }
 }
@@ -674,27 +866,136 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
             {{ column.isDrives ? t('locations') : getPathDisplayName(column.path) }}
           </span>
         </button>
-        <header
-          v-else
-          class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
-          :title="column.path"
-        >
-          <span class="file-browser-columns-view__column-header-name">
-            {{ getPathDisplayName(column.path) }}
-          </span>
-          <span
-            v-if="showEntrySize"
-            class="file-browser-columns-view__entry-size"
-          >
-            {{ t('fileBrowser.size') }}
-          </span>
-          <span
-            v-if="showEntryModified"
-            class="file-browser-columns-view__entry-modified"
-          >
-            {{ t('fileBrowser.modified') }}
-          </span>
-        </header>
+        <ContextMenu v-else>
+          <ContextMenuTrigger as-child>
+            <header
+              class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
+              :title="column.path"
+            >
+              <button
+                type="button"
+                class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--name"
+                @click="handleDetailHeaderSort('name')"
+              >
+                <span class="file-browser-columns-view__column-header-name">
+                  {{ getPathDisplayName(column.path) }}
+                </span>
+                <ArrowUpIcon
+                  v-if="detailSortColumn === 'name' && detailSortDirection === 'asc'"
+                  :size="12"
+                />
+                <ArrowDownIcon
+                  v-else-if="detailSortColumn === 'name' && detailSortDirection === 'desc'"
+                  :size="12"
+                />
+              </button>
+              <span
+                v-if="showEntryAge"
+                class="file-browser-columns-view__detail-cell"
+                :style="detailWidthStyle('age')"
+              >
+                <span
+                  class="file-browser-columns-view__detail-resize-handle"
+                  @pointerdown="handleDetailResizePointerDown('age', $event)"
+                  @dblclick.stop="resetDetailColumnWidth('age')"
+                  @click.stop
+                />
+                <button
+                  type="button"
+                  class="file-browser-columns-view__detail-header"
+                  @click="handleDetailHeaderSort('modified')"
+                >
+                  {{ t('fileBrowser.age') }}
+                  <ArrowUpIcon
+                    v-if="detailSortColumn === 'modified' && detailSortDirection === 'asc'"
+                    :size="12"
+                  />
+                  <ArrowDownIcon
+                    v-else-if="detailSortColumn === 'modified' && detailSortDirection === 'desc'"
+                    :size="12"
+                  />
+                </button>
+              </span>
+              <span
+                v-if="showEntrySize"
+                class="file-browser-columns-view__detail-cell"
+                :style="detailWidthStyle('size')"
+              >
+                <span
+                  class="file-browser-columns-view__detail-resize-handle"
+                  @pointerdown="handleDetailResizePointerDown('size', $event)"
+                  @dblclick.stop="resetDetailColumnWidth('size')"
+                  @click.stop
+                />
+                <button
+                  type="button"
+                  class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--end"
+                  @click="handleDetailHeaderSort('size')"
+                >
+                  {{ t('fileBrowser.size') }}
+                  <ArrowUpIcon
+                    v-if="detailSortColumn === 'size' && detailSortDirection === 'asc'"
+                    :size="12"
+                  />
+                  <ArrowDownIcon
+                    v-else-if="detailSortColumn === 'size' && detailSortDirection === 'desc'"
+                    :size="12"
+                  />
+                </button>
+              </span>
+              <span
+                v-if="showEntryModified"
+                class="file-browser-columns-view__detail-cell"
+                :style="detailWidthStyle('modified')"
+              >
+                <span
+                  class="file-browser-columns-view__detail-resize-handle"
+                  @pointerdown="handleDetailResizePointerDown('modified', $event)"
+                  @dblclick.stop="resetDetailColumnWidth('modified')"
+                  @click.stop
+                />
+                <button
+                  type="button"
+                  class="file-browser-columns-view__detail-header"
+                  @click="handleDetailHeaderSort('modified')"
+                >
+                  {{ t('fileBrowser.modified') }}
+                  <ArrowUpIcon
+                    v-if="detailSortColumn === 'modified' && detailSortDirection === 'asc'"
+                    :size="12"
+                  />
+                  <ArrowDownIcon
+                    v-else-if="detailSortColumn === 'modified' && detailSortDirection === 'desc'"
+                    :size="12"
+                  />
+                </button>
+              </span>
+            </header>
+          </ContextMenuTrigger>
+          <ContextMenuContent>
+            <ContextMenuItem @select="toggleDetailColumn('age')">
+              <CheckIcon
+                :size="14"
+                :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.age }"
+              />
+              {{ t('fileBrowser.age') }}
+            </ContextMenuItem>
+            <ContextMenuItem @select="toggleDetailColumn('size')">
+              <CheckIcon
+                :size="14"
+                :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.size }"
+              />
+              {{ t('fileBrowser.size') }}
+            </ContextMenuItem>
+            <ContextMenuItem @select="toggleDetailColumn('modified')">
+              <CheckIcon
+                :size="14"
+                :class="{ 'file-browser-columns-view__detail-check--off': !detailVisibility.modified }"
+              />
+              {{ t('fileBrowser.modified') }}
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
         <div
           class="file-browser-columns-view__column-entries"
           :class="{
@@ -744,7 +1045,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               :data-drop-target="entry.is_dir || isExecutableDropTarget(entry.path) || undefined"
               :data-drop-kind="isExecutableDropTarget(entry.path) ? 'executable' : undefined"
               @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
-              @mouseup="column.isCurrent ? ctx.onEntryMouseUp(entry, $event) : undefined"
+              @mouseup="column.isCurrent ? handleCurrentEntryMouseUp(entry, $event) : undefined"
               @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
               @dblclick="!column.isCurrent ? handleAncestorEntryDoubleClick(entry) : undefined"
               @focus="column.isCurrent ? ctx.handleEntryFocus(entry, $event) : undefined"
@@ -760,16 +1061,25 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               />
               <span class="file-browser-columns-view__entry-name">{{ entry.name }}</span>
               <template v-if="column.isCurrent">
-                <FileBrowserEntryAgeBadge :modified-time="entry.modified_time" />
+                <span
+                  v-if="showEntryAge"
+                  class="file-browser-columns-view__entry-age"
+                  :style="detailWidthStyle('age')"
+                >
+                  <FileBrowserEntryAgeBadge :modified-time="entry.modified_time" />
+                </span>
                 <span
                   v-if="showEntrySize"
                   class="file-browser-columns-view__entry-size"
+                  :style="detailWidthStyle('size')"
                 >
                   {{ getEntrySizeDisplay(entry) }}
                 </span>
                 <span
                   v-if="showEntryModified"
                   class="file-browser-columns-view__entry-modified"
+                  :style="detailWidthStyle('modified')"
+                  :title="entry.modified_time > 0 ? formatDate(entry.modified_time) : undefined"
                 >
                   {{ entry.modified_time > 0 ? formatDate(entry.modified_time) : '' }}
                 </span>
@@ -966,7 +1276,7 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
 .file-browser-columns-view__entry--current {
   padding: 5px 8px;
   font-size: 13px;
-  gap: 8px;
+  gap: 6px;
 }
 
 .file-browser-columns-view__entry:hover {
@@ -1002,6 +1312,11 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   color: hsl(var(--primary));
 }
 
+.file-browser-columns-view__entry--current .file-browser-columns-view__entry-name {
+  /* Filename first: generous minimum, flexes before info columns. */
+  min-width: 180px;
+}
+
 .file-browser-columns-view__entry-name {
   overflow: hidden;
   min-width: 0;
@@ -1009,6 +1324,19 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.file-browser-columns-view__entry-age {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+}
+
+.file-browser-columns-view__entry-age :deep(.file-browser-entry-age-badge) {
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .file-browser-columns-view__entry-size {
@@ -1024,7 +1352,7 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
 
 .file-browser-columns-view__entry-modified {
   overflow: hidden;
-  width: 132px;
+  width: 118px;
   flex-shrink: 0;
   color: hsl(var(--muted-foreground));
   font-size: 11px;
@@ -1032,10 +1360,87 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   white-space: nowrap;
 }
 
-.file-browser-columns-view__column-header .file-browser-columns-view__entry-size,
-.file-browser-columns-view__column-header .file-browser-columns-view__entry-modified {
+.file-browser-columns-view__detail-header {
+  display: inline-flex;
+  overflow: hidden;
+  min-width: 0;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
   color: inherit;
-  font-size: inherit;
+  cursor: pointer;
+  font: inherit;
+  gap: 3px;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
+}
+
+.file-browser-columns-view__detail-header:hover {
+  color: hsl(var(--foreground));
+}
+
+.file-browser-columns-view__detail-header:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 50%);
+  outline-offset: 1px;
+}
+
+.file-browser-columns-view__detail-header--name {
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+}
+
+.file-browser-columns-view__detail-header--end {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.file-browser-columns-view__detail-cell {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.file-browser-columns-view__detail-resize-handle {
+  position: absolute;
+  z-index: 2;
+  top: -4px;
+  bottom: -4px;
+  left: -6px;
+  width: 7px;
+  border-radius: 2px;
+  cursor: col-resize;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 0.15s ease;
+}
+
+.file-browser-columns-view__column-header--current:hover
+  .file-browser-columns-view__detail-resize-handle {
+  opacity: 1;
+}
+
+.file-browser-columns-view__detail-resize-handle::after {
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  left: calc(50% - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background-color: hsl(var(--border));
+  content: '';
+}
+
+.file-browser-columns-view__detail-resize-handle:hover::after {
+  background-color: hsl(var(--primary));
+}
+
+.file-browser-columns-view__detail-check--off {
+  opacity: 0;
 }
 
 .file-browser-columns-view__entry-chevron {

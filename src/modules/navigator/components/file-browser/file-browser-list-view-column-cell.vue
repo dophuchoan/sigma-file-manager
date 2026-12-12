@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { ListReorderableColumnId } from '@/types/user-settings';
 import type { ItemTag } from '@/types/user-stats';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -61,6 +62,10 @@ const emit = defineEmits<{
   openTagSelector: [entryPath: string];
 }>();
 
+const userSettingsStore = useUserSettingsStore();
+const showAgeBadge = computed(
+  () => userSettingsStore.userSettings.navigator.listColumnVisibility.age !== false,
+);
 const columnClass = computed(() => `file-browser-list-view__entry-${props.columnId}`);
 
 const tagsColumnInteractionAttrs = computed(() => {
@@ -102,7 +107,10 @@ const tagsColumnInteractionAttrs = computed(() => {
     </template>
     <template v-else-if="props.columnId === 'modified'">
       <span class="file-browser-list-view__modified-cell">
-        <FileBrowserEntryAgeBadge :modified-time="props.row.entry.modified_time" />
+        <FileBrowserEntryAgeBadge
+          v-if="showAgeBadge"
+          :modified-time="props.row.entry.modified_time"
+        />
         <span
           v-if="props.row.modifiedDate.showHoverSwap"
           class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"

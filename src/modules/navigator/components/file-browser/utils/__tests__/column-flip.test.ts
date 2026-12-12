@@ -69,7 +69,7 @@ describe('column FLIP page slide', () => {
         fromWidth: 0,
         toWidth: 520,
         fromTranslateX: COLUMN_FLIP_SLIDE_PX,
-        fromOpacity: 0,
+        fromOpacity: 1,
         toOpacity: 1,
       },
     ]);
