@@ -59,13 +59,15 @@ function handleCloseAutoFocus(event: Event) {
 
 <style>
 .sigma-ui-dropdown-menu-content {
-  z-index: 50;
+  z-index: 200;
   overflow: hidden;
   min-width: 8rem;
   padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  background-color: hsl(var(--menu-surface));
+  background-color: rgb(255 255 255) !important;
+  opacity: 1;
+  backdrop-filter: none !important;
   box-shadow: var(--shadow-lg);
   color: hsl(var(--popover-foreground));
   transform-origin: var(--reka-dropdown-menu-content-transform-origin);
@@ -101,5 +103,9 @@ function handleCloseAutoFocus(event: Event) {
     opacity: 0;
     transform: scale(0.95);
   }
+}
+
+.dark .sigma-ui-dropdown-menu-content {
+  background-color: rgb(32 36 43) !important;
 }
 </style>

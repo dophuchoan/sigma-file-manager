@@ -13,12 +13,15 @@ describe('context submenu surface', () => {
     const subContent = read('src/components/ui/context-menu/context-menu-sub-content.vue');
     const vars = read('src/styles/vars.css');
 
-    expect(content).toContain('background-color: hsl(var(--menu-surface))');
-    expect(subContent).toContain('background-color: hsl(var(--menu-surface))');
+    expect(content).toContain('background-color: rgb(32 36 43) !important');
+    expect(subContent).toContain('background-color: rgb(32 36 43) !important');
     expect(vars).toContain('--menu-surface: 225 10% 16%;');
     expect(vars).not.toContain('--menu-surface: 225 10% 16% /');
-    expect(content).not.toContain('backdrop-filter');
-    expect(subContent).not.toContain('backdrop-filter');
+    expect(content).toContain('backdrop-filter: none !important');
+    // Above the infusion background overlay (fixed, z-index 100),
+    // which otherwise tints menus transparent over the image.
+    expect(content).toContain('z-index: 200');
+    expect(subContent).toContain('backdrop-filter: none !important');
   });
 
   it('matches parent padding and sits flush beside the trigger', () => {
@@ -30,7 +33,7 @@ describe('context submenu surface', () => {
     expect(subContent).toContain('padding: 8px');
     expect(subContent).toContain('sideOffset: 9');
     expect(subContent).toContain('alignOffset: -8');
-    expect(subContent).toContain('z-index: 51');
+    expect(subContent).toContain('z-index: 201');
     expect(shellSubmenu).not.toContain('padding: 4px 0');
   });
 });

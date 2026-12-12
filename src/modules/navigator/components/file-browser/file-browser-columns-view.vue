@@ -127,6 +127,7 @@ const columnsStyle = computed(() => ({
   '--dual-icon-size': `${dualSettings.value.iconSize}px`,
   '--dual-row-height': `${dualSettings.value.rowHeight}px`,
   '--dual-font-size': `${dualSettings.value.fontSize}px`,
+  '--dual-destination-width': `${dualSettings.value.destinationWidth}px`,
 }));
 
 function displayPathsFor(paths: string[]): string[] {
@@ -1468,6 +1469,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
 <style scoped>
 .file-browser-columns-view-wrap {
   position: relative;
+  container-type: inline-size;
   display: flex;
   width: 100%;
   min-width: 0;
@@ -1531,12 +1533,24 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   border-inline-end: 1px solid hsl(var(--border) / 60%);
 }
 
+/* Structural guarantee: the destination column sticks to the right
+   edge of the scrollport above the ancestors, so it stays visible
+   even if pane measurement or scrollLeft is wrong. Ancestors scroll
+   and compress underneath it. */
 .file-browser-columns-view__column--current {
-  background-color: hsl(var(--foreground) / 2%);
+  position: sticky;
+  z-index: 6;
+  right: 0;
+  max-width: min(var(--dual-destination-width, 520px), 100cqw);
+  background-color: hsl(var(--background));
+  box-shadow: -1px 0 0 hsl(var(--border) / 60%);
   border-inline-end: none;
 }
 
 .file-browser-columns-view__column--ghost {
+  position: relative;
+  z-index: 0;
+  right: auto;
   pointer-events: none;
 }
 

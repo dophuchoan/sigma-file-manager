@@ -43,4 +43,18 @@ describe('columns narrow viewport', () => {
     expect(columns).toContain('onActivated(syncContainerWidth)');
     expect(columns).toContain('window.addEventListener(\'resize\', syncContainerWidth)');
   });
+
+  it('sticks the destination to the right edge above ancestors', () => {
+    const columns = read(
+      'src/modules/navigator/components/file-browser/file-browser-columns-view.vue',
+    );
+
+    // Structural guarantee independent of measurement/scrollLeft.
+    expect(columns).toContain('position: sticky');
+    expect(columns).toContain('right: 0');
+    expect(columns).toContain('container-type: inline-size');
+    expect(columns).toContain(
+      'max-width: min(var(--dual-destination-width, 520px), 100cqw)',
+    );
+  });
 });
