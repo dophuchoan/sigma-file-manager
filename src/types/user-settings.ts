@@ -279,6 +279,10 @@ export type DriveSpaceIndicatorStyle = 'linearVertical' | 'linearHorizontal' | '
 export type DriveCardSettings = {
   showSpaceIndicator: boolean;
   spaceIndicatorStyle: DriveSpaceIndicatorStyle;
+  // Optional for settings files from before drive visibility existed.
+  // Absent showWslDrives means hidden (the custom default).
+  showWslDrives?: boolean;
+  hiddenDrivePaths?: string[];
 };
 
 export type LocalizationLanguage = {

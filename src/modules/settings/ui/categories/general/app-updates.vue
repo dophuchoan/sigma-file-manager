@@ -45,7 +45,7 @@ const autoCheck = computed({
 });
 
 async function handleCheckForUpdates() {
-  const result = await checkForUpdates();
+  const result = await checkForUpdates(true);
   hasCheckedOnce.value = true;
 
   if (result) {
@@ -56,6 +56,13 @@ async function handleCheckForUpdates() {
 async function openReleasesPage() {
   await openUrl(externalLinks.githubAllReleases);
 }
+
+const updateSource = 'dophuchoan/sigma-file-manager';
+
+const lastCheckedText = computed(() => {
+  const timestamp = userSettingsStore.userSettings.appUpdates.lastCheckTimestamp;
+  return timestamp > 0 ? new Date(timestamp).toLocaleString() : t('neverChecked');
+});
 
 const hasInstallerDownload = computed(
   () =>
@@ -82,7 +89,6 @@ async function handleUpdateAcquireAction() {
 
 <template>
   <SettingsItem
-    v-if="!platformStore.appUpdatesManagedExternally"
     :title="t('appUpdates')"
     :icon="ArrowUpCircleIcon"
   >
@@ -101,6 +107,22 @@ async function handleUpdateAcquireAction() {
           v-else
           class="app-updates__version-skeleton"
         />
+      </div>
+
+      <div class="app-updates__version">
+        <span class="app-updates__version-label">{{ t('updateSource') }}:</span>
+        <span class="app-updates__version-value">{{ updateSource }}</span>
+      </div>
+      <div class="app-updates__version">
+        <span class="app-updates__version-label">{{ t('lastChecked') }}:</span>
+        <span class="app-updates__version-value">{{ lastCheckedText }}</span>
+      </div>
+      <div
+        v-if="platformStore.appUpdatesManagedExternally"
+        class="app-updates__status"
+      >
+        <AlertCircleIcon :size="16" />
+        <span>{{ t('updatesManagedExternally') }}</span>
       </div>
 
       <div

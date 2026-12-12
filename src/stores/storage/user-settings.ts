@@ -214,6 +214,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     driveCard: {
       showSpaceIndicator: true,
       spaceIndicatorStyle: 'linearVertical',
+      showWslDrives: false,
+      hiddenDrivePaths: [],
     },
     clipboard: {
       showToolbarForExternalImages: true,

@@ -109,12 +109,12 @@ export function useAppUpdater() {
     }
   }
 
-  async function checkForUpdates(): Promise<UpdateInfo | null> {
+  async function checkForUpdates(force = false): Promise<UpdateInfo | null> {
     if (platformStore.appUpdatesManagedExternally) {
       return null;
     }
 
-    if (isCooldownActive.value && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
+    if (!force && isCooldownActive.value && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
       return updateInfo.value;
     }
 

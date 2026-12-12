@@ -18,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 
 const { t } = useI18n();
-const { drives, isLoading, error, refresh } = useDrives();
+const { visibleDrives: drives, isLoading, error, refresh, hideDrive } = useDrives();
 const platformStore = usePlatformStore();
 
 const showMountDialog = ref(false);
@@ -93,6 +93,7 @@ const mountButtonLabel = computed(() => (
         :key="drive.path"
         :path="drive.path"
         :drive-metadata="createDriveEntryMetadata(drive)"
+        @contextmenu.prevent="hideDrive(drive.path)"
       >
         <DriveCard
           v-bind="getStaggerSlideUpBinding(itemIndex, {initialDelayMs: 300})"

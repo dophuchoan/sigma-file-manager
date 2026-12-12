@@ -24,7 +24,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 // useDrives polls while mounted, so capacity and newly connected
 // removable/network drives stay current without a manual refresh.
-const { drives } = useDrives();
+const { visibleDrives: drives, hideDrive } = useDrives();
 const mountingPath = vueRef<string | null>(null);
 
 function driveIcon(drive: DriveInfo) {
@@ -122,6 +122,7 @@ async function openDrive(drive: DriveInfo) {
       :class="{ 'quick-access-drives__item--active': isActiveDrive(drive) }"
       :title="drive.path"
       @click="openDrive(drive)"
+      @contextmenu.prevent="hideDrive(drive.path)"
     >
       <span
         class="quick-access-drives__icon"

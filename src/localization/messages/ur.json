@@ -422,7 +422,10 @@
       "preventDropdownCloseFocusReturn": "ڈراپ ڈاؤن بند کرتے وقت فوکس واپس نہ جائے",
       "preventDropdownCloseFocusReturnDescription": "چالو ہونے پر ڈراپ ڈاؤن (جیسے Esc سے) بند کرنے پر فوکس ٹرگر بٹن پر نہیں لوٹے گا—فوکس رنگ اور ٹول ٹِپ سے بچاؤ",
       "quickAccessOnHover": "ہوور پر فوری رسائی پینل کھولیں",
-      "quickAccessOnHoverDescription": "چالو ہونے پر سائیڈ بار میں ڈیش بورڈ بٹن پر ہوور کرتے ہی فوری رسائی پینل کھلتا ہے"
+      "quickAccessOnHoverDescription": "چالو ہونے پر سائیڈ بار میں ڈیش بورڈ بٹن پر ہوور کرتے ہی فوری رسائی پینل کھلتا ہے",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "ٹول ٹپس",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

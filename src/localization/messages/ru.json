@@ -422,7 +422,10 @@
       "preventDropdownCloseFocusReturn": "Не возвращать фокус при закрытии выпадающих меню",
       "preventDropdownCloseFocusReturnDescription": "При включении закрытие выпадающего меню (например, по Escape) не вернёт фокус на кнопку, что исключит отображение рамки фокуса и подсказки",
       "quickAccessOnHover": "Открывать панель быстрого доступа при наведении",
-      "quickAccessOnHoverDescription": "Когда включено, панель быстрого доступа автоматически открывается при наведении курсора на кнопку панели в боковой панели"
+      "quickAccessOnHoverDescription": "Когда включено, панель быстрого доступа автоматически открывается при наведении курсора на кнопку панели в боковой панели",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Подсказки",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

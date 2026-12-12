@@ -388,7 +388,10 @@
       "preventDropdownCloseFocusReturn": "جلوگیری از بازگشت فوکوس هنگام بستن منوهای کشویی",
       "preventDropdownCloseFocusReturnDescription": "وقتی فعال است، بستن یک منوی کشویی (مثلاً با Escape) فوکوس را به دکمه راه‌اندازی برنمی‌گرداند و از نمایش حلقه فوکوس و راهنما جلوگیری می‌کند",
       "quickAccessOnHover": "باز کردن پنل دسترسی سریع هنگام حرکت ماوس",
-      "quickAccessOnHoverDescription": "هنگام فعال بودن، پنل دسترسی سریع به طور خودکار هنگام حرکت ماوس روی دکمه داشبورد در نوار کناری باز می‌شود"
+      "quickAccessOnHoverDescription": "هنگام فعال بودن، پنل دسترسی سریع به طور خودکار هنگام حرکت ماوس روی دکمه داشبورد در نوار کناری باز می‌شود",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "راهنماها",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "Açılır menüler kapatıldığında odak dönüşünü engelle",
       "preventDropdownCloseFocusReturnDescription": "Etkinleştirildiğinde, bir açılır menüyü kapatmak (ör. Escape ile) odağı tetikleyici düğmeye geri döndürmeyecek, odak halkası ve araç ipucu görüntülenmesini önleyecektir",
       "quickAccessOnHover": "Fareyle üzerine gelindiğinde hızlı erişim panelini aç",
-      "quickAccessOnHoverDescription": "Etkinleştirildiğinde, kenar çubuğundaki pano düğmesinin üzerine gelindiğinde hızlı erişim paneli otomatik olarak açılır"
+      "quickAccessOnHoverDescription": "Etkinleştirildiğinde, kenar çubuğundaki pano düğmesinin üzerine gelindiğinde hızlı erişim paneli otomatik olarak açılır",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "İpuçları",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

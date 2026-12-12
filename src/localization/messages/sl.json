@@ -422,7 +422,10 @@
       "preventDropdownCloseFocusReturn": "Prepreči vrnitev fokusa ob zapiranju spustnih menijev",
       "preventDropdownCloseFocusReturnDescription": "Ko je omogočeno, zapiranje spustnega menija (npr. z Escape) ne bo vrnilo fokusa na gumb aktivacije, kar prepreči prikaz obroča fokusa in namiga",
       "quickAccessOnHover": "Odpri ploščo za hitri dostop ob lebdenju",
-      "quickAccessOnHoverDescription": "Ko je omogočeno, se plošča za hitri dostop samodejno odpre ob lebdenju nad gumbom nadzorne plošče v stranski vrstici"
+      "quickAccessOnHoverDescription": "Ko je omogočeno, se plošča za hitri dostop samodejno odpre ob lebdenju nad gumbom nadzorne plošče v stranski vrstici",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Namigi",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

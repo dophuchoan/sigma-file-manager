@@ -400,7 +400,10 @@
       "preventDropdownCloseFocusReturn": "Ngăn trả lại tiêu điểm khi đóng menu thả xuống",
       "preventDropdownCloseFocusReturnDescription": "Khi bật, đóng menu thả xuống (ví dụ bằng phím Escape) sẽ không trả tiêu điểm về nút kích hoạt, tránh hiển thị vòng tiêu điểm và chú thích",
       "quickAccessOnHover": "Mở bảng truy cập nhanh khi di chuột",
-      "quickAccessOnHoverDescription": "Khi bật, bảng truy cập nhanh sẽ tự động mở khi di chuột qua nút bảng điều khiển trên thanh bên"
+      "quickAccessOnHoverDescription": "Khi bật, bảng truy cập nhanh sẽ tự động mở khi di chuột qua nút bảng điều khiển trên thanh bên",
+      "showWslDrives": "Hiện ổ WSL",
+      "hiddenDrives": "Ổ đã ẩn",
+      "unhideDrive": "Hiện lại"
     },
     "tooltips": {
       "title": "Chú thích",
@@ -1469,5 +1472,9 @@
     "partial": "Đếm một phần",
     "unreadable": "Không thể đọc",
     "skipped": "Một số mục không thể đọc"
-  }
+  },
+  "updateSource": "Nguồn cập nhật",
+  "lastChecked": "Kiểm tra lần cuối",
+  "neverChecked": "Chưa kiểm tra",
+  "updatesManagedExternally": "Bản cài đặt này do gói hệ thống quản lý cập nhật, nhưng phiên bản và nguồn vẫn hiện tại đây."
 }

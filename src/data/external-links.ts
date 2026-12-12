@@ -18,7 +18,7 @@ const githubIssuesLink = `${githubRepoLink}/issues/`;
 const githubDiscussionsLink = `${githubRepoLink}/discussions/`;
 const githubIssueTemplateProblemReport = `${githubRepoLink}/issues/new?template=Problem_report.md`;
 const githubIssueTemplateFeatureRequest = `${githubRepoLink}/issues/new?template=Feature_request.md`;
-const githubAllReleases = `${githubRepoLink}/releases`;
+const githubAllReleases = 'https://github.com/dophuchoan/sigma-file-manager/releases';
 const githubLatestRelease = `${githubRepoLink}/releases/latest`;
 const githubReadmeSupportSectionLink = `${githubRepoLink}#supporters`;
 

@@ -38,7 +38,7 @@ const appWindowStore = useAppWindowStore();
 const extensionsStore = useExtensionsStore();
 const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
-const { drives } = useDrives();
+const { visibleDrives: drives } = useDrives();
 const { inlineEndSide } = useTextDirection();
 
 const quickAccessOnHover = computed(() => userSettingsStore.userSettings.quickAccessOnHover);

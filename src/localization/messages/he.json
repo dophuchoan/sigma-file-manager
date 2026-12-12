@@ -422,7 +422,10 @@
       "preventDropdownCloseFocusReturn": "מנע החזרת מיקוד בעת סגירת תפריטים נפתחים",
       "preventDropdownCloseFocusReturnDescription": "כאשר מאופשר, סגירת תפריט נפתח (למשל באמצעות Escape) לא תחזיר את המיקוד אל הלחצן הפותח, וכך נמנעים טבעת המיקוד והצגת תיאור הכלי",
       "quickAccessOnHover": "פתח את לוח הגישה המהירה בעת ריחוף",
-      "quickAccessOnHoverDescription": "כאשר מאופשר, לוח הגישה המהירה נפתח אוטומטית בעת ריחוף מעל לחצן לוח המחוונים בסרגל הצד"
+      "quickAccessOnHoverDescription": "כאשר מאופשר, לוח הגישה המהירה נפתח אוטומטית בעת ריחוף מעל לחצן לוח המחוונים בסרגל הצד",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "תיאורי כלי",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

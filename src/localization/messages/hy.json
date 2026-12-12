@@ -422,7 +422,10 @@
       "preventDropdownCloseFocusReturn": "Չվերադարձնել ֆոկուսը ընկնող մենյուները փակելու ժամանակ",
       "preventDropdownCloseFocusReturnDescription": "Երբ միացված է, մենյուն փակելը (օրինակ՝ Escape-ով), չի վերադարձնի ֆոկուսը կոճակի վրա, ինչը կբացառի ֆոկուսի սահմանը և հուշումը ցույց տալը",
       "quickAccessOnHover": "Բացել արագ մուտքի վահանակը, երբ մկնիկը տանում եք վրան",
-      "quickAccessOnHoverDescription": "Երբ միացված է, մկնիկը արագ մուտքի վահանակի կոճակի վրա դնելիս միանգամից կբացի կողային վահանակը"
+      "quickAccessOnHoverDescription": "Երբ միացված է, մկնիկը արագ մուտքի վահանակի կոճակի վրա դնելիս միանգամից կբացի կողային վահանակը",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Հուշումներ",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

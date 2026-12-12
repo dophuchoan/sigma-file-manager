@@ -18,9 +18,12 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { SettingsItem } from '@/modules/settings';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useDrives } from '@/modules/home/composables/use-drives';
+import { Button } from '@/components/ui/button';
 import type { DriveSpaceIndicatorStyle } from '@/types/user-settings';
 
 const userSettingsStore = useUserSettingsStore();
+const { unhideDrive } = useDrives();
 const { t } = useI18n();
 
 const styleOptions = computed(() => [
@@ -49,6 +52,17 @@ const showIndicator = computed({
   },
 });
 
+const showWslDrives = computed({
+  get: () => userSettingsStore.userSettings.driveCard.showWslDrives === true,
+  set: (value: boolean) => {
+    userSettingsStore.set('driveCard.showWslDrives', value);
+  },
+});
+
+const hiddenDrivePaths = computed(
+  () => userSettingsStore.userSettings.driveCard.hiddenDrivePaths ?? [],
+);
+
 const selectedStyle = computed({
   get: () => styleOptions.value.find(
     option => option.value === userSettingsStore.userSettings.driveCard.spaceIndicatorStyle,
@@ -71,39 +85,67 @@ const selectedStyle = computed({
       @update:model-value="showIndicator = $event"
     />
 
-    <template
-      v-if="showIndicator"
-      #nested
-    >
-      <div class="nested-label">
-        {{ t('settings.uiElements.driveSpaceIndicatorStyle') }}
+    <template #nested>
+      <div class="drive-visibility-row">
+        <span class="nested-label">{{ t('settings.uiElements.showWslDrives') }}</span>
+        <Switch
+          :model-value="showWslDrives"
+          @update:model-value="showWslDrives = $event"
+        />
       </div>
-      <Select
-        v-model="selectedStyle"
-        by="value"
+      <div
+        v-for="path in hiddenDrivePaths"
+        :key="path"
+        class="drive-visibility-row"
       >
-        <SelectTrigger class="style-select-trigger">
-          <SelectValue>
-            {{ selectedStyle?.name }}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="option in styleOptions"
-            :key="option.value"
-            :value="option"
-          >
-            <SelectItemText>
-              {{ option.name }}
-            </SelectItemText>
-          </SelectItem>
-        </SelectContent>
-      </Select>
+        <span class="nested-label">{{ t('settings.uiElements.hiddenDrives') }}: {{ path }}</span>
+        <Button
+          variant="secondary"
+          size="xs"
+          @click="unhideDrive(path)"
+        >
+          {{ t('settings.uiElements.unhideDrive') }}
+        </Button>
+      </div>
+      <template v-if="showIndicator">
+        <div class="nested-label">
+          {{ t('settings.uiElements.driveSpaceIndicatorStyle') }}
+        </div>
+        <Select
+          v-model="selectedStyle"
+          by="value"
+        >
+          <SelectTrigger class="style-select-trigger">
+            <SelectValue>
+              {{ selectedStyle?.name }}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="option in styleOptions"
+              :key="option.value"
+              :value="option"
+            >
+              <SelectItemText>
+                {{ option.name }}
+              </SelectItemText>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </template>
     </template>
   </SettingsItem>
 </template>
 
 <style scoped>
+.drive-visibility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
 .nested-label {
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;

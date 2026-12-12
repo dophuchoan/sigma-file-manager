@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "Impedire il ritorno del focus alla chiusura dei menu a discesa",
       "preventDropdownCloseFocusReturnDescription": "Quando attivato, la chiusura di un menu a discesa (es. con Esc) non riporterà il focus sul pulsante di attivazione, evitando la visualizzazione del contorno di focus e del tooltip",
       "quickAccessOnHover": "Apri pannello accesso rapido al passaggio del mouse",
-      "quickAccessOnHoverDescription": "Quando attivato, il pannello di accesso rapido si apre automaticamente passando il mouse sul pulsante dashboard nella barra laterale"
+      "quickAccessOnHoverDescription": "Quando attivato, il pannello di accesso rapido si apre automaticamente passando il mouse sul pulsante dashboard nella barra laterale",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Suggerimenti",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

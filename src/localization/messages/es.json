@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "Evitar devolver el foco al cerrar menús desplegables",
       "preventDropdownCloseFocusReturnDescription": "Cuando está activado, cerrar un menú desplegable (p. ej. con Escape) no devolverá el foco al botón de activación, evitando el anillo de foco y la tooltip",
       "quickAccessOnHover": "Abrir panel de acceso rápido al pasar el cursor",
-      "quickAccessOnHoverDescription": "Cuando está activado, el panel de acceso rápido se abre automáticamente al pasar el cursor sobre el botón del panel en la barra lateral"
+      "quickAccessOnHoverDescription": "Cuando está activado, el panel de acceso rápido se abre automáticamente al pasar el cursor sobre el botón del panel en la barra lateral",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Información emergente",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

@@ -2,11 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { DriveInfo } from '@/types/drive-info';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { filterVisibleDrives, normalizeDrivePath } from '../utils/drive-visibility';
 
 const DRIVE_POLL_FAST_INTERVAL_MS = 1000;
 const DRIVE_POLL_SLOW_INTERVAL_MS = 5000;
@@ -170,6 +171,27 @@ export function useDrives() {
     userSettingsStoreRef = useUserSettingsStore();
   }
 
+  const visibleDrives = computed(() => filterVisibleDrives(
+    drives.value,
+    userSettingsStoreRef?.userSettings.driveCard,
+  ));
+
+  async function hideDrive(path: string) {
+    const current = userSettingsStoreRef?.userSettings.driveCard.hiddenDrivePaths ?? [];
+
+    if (!current.some(item => normalizeDrivePath(item) === normalizeDrivePath(path))) {
+      await userSettingsStoreRef?.set('driveCard.hiddenDrivePaths', [...current, path]);
+    }
+  }
+
+  async function unhideDrive(path: string) {
+    const current = userSettingsStoreRef?.userSettings.driveCard.hiddenDrivePaths ?? [];
+    await userSettingsStoreRef?.set(
+      'driveCard.hiddenDrivePaths',
+      current.filter(item => normalizeDrivePath(item) !== normalizeDrivePath(path)),
+    );
+  }
+
   onMounted(() => {
     activeSubscribers++;
 
@@ -191,6 +213,9 @@ export function useDrives() {
 
   return {
     drives,
+    visibleDrives,
+    hideDrive,
+    unhideDrive,
     isLoading,
     error,
     fetchDrives,

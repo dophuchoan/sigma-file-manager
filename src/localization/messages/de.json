@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "Fokus-Rückgabe beim Schließen von Dropdowns verhindern",
       "preventDropdownCloseFocusReturnDescription": "Wenn aktiviert, wird beim Schließen eines Dropdowns (z. B. mit Escape) der Fokus nicht zum Auslöser-Button zurückgegeben, wodurch Fokusring und Tooltip vermieden werden",
       "quickAccessOnHover": "Schnellzugriffsleiste beim Überfahren öffnen",
-      "quickAccessOnHoverDescription": "Wenn aktiviert, öffnet sich die Schnellzugriffsleiste automatisch beim Überfahren der Dashboard-Schaltfläche in der Seitenleiste"
+      "quickAccessOnHoverDescription": "Wenn aktiviert, öffnet sich die Schnellzugriffsleiste automatisch beim Überfahren der Dashboard-Schaltfläche in der Seitenleiste",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Tooltips",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

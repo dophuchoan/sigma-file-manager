@@ -429,7 +429,10 @@
       "preventDropdownCloseFocusReturn": "Prevent focus return when closing dropdowns",
       "preventDropdownCloseFocusReturnDescription": "When enabled, closing a dropdown (e.g. with Escape) will not return focus to the trigger button, avoiding focus ring and tooltip display",
       "quickAccessOnHover": "Open quick access panel on hover",
-      "quickAccessOnHoverDescription": "When enabled, the quick access panel opens automatically when hovering over the dashboard button in the sidebar"
+      "quickAccessOnHoverDescription": "When enabled, the quick access panel opens automatically when hovering over the dashboard button in the sidebar",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Tooltips",
@@ -1469,5 +1472,9 @@
     "partial": "Partial count",
     "unreadable": "Can't be read",
     "skipped": "Some items can't be read"
-  }
+  },
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

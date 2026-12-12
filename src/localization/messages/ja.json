@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "ドロップダウンを閉じた時にフォーカスを戻さない",
       "preventDropdownCloseFocusReturnDescription": "有効にすると、ドロップダウンを閉じても（Escapeキーなど）フォーカスがトリガーボタンに戻らず、フォーカスリングやツールチップの表示を防ぎます",
       "quickAccessOnHover": "ホバーでクイックアクセスパネルを開く",
-      "quickAccessOnHoverDescription": "有効にすると、サイドバーのダッシュボードボタンにマウスを合わせたときにクイックアクセスパネルが自動的に開きます"
+      "quickAccessOnHoverDescription": "有効にすると、サイドバーのダッシュボードボタンにマウスを合わせたときにクイックアクセスパネルが自動的に開きます",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "ツールチップ",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

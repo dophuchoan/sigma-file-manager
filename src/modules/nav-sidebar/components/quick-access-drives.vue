@@ -26,7 +26,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { drives } = useDrives();
+const { visibleDrives: drives } = useDrives();
 
 const drivesOpen = computed({
   get: () => drivesOpenState.value ?? true,

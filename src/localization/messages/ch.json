@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "关闭下拉菜单时不返回焦点",
       "preventDropdownCloseFocusReturnDescription": "启用后，关闭下拉菜单（例如按 Escape）时不会将焦点返回到触发按钮，从而避免显示焦点环和工具提示",
       "quickAccessOnHover": "悬停时打开快速访问面板",
-      "quickAccessOnHoverDescription": "启用后，将鼠标悬停在侧边栏的仪表板按钮上时，快速访问面板会自动打开"
+      "quickAccessOnHoverDescription": "启用后，将鼠标悬停在侧边栏的仪表板按钮上时，快速访问面板会自动打开",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "工具提示",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

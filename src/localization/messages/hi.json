@@ -422,7 +422,10 @@
       "preventDropdownCloseFocusReturn": "ड्रॉपडाउन बंद करते समय फोकस रिटर्न को रोकें",
       "preventDropdownCloseFocusReturnDescription": "सक्षम होने पर, ड्रॉपडाउन बंद करने से (उदाहरण के लिए एस्केप के साथ) ट्रिगर बटन पर फोकस वापस नहीं आएगा, फोकस रिंग और टूलटिप डिस्प्ले से बचा जा सकेगा",
       "quickAccessOnHover": "होवर पर त्वरित पहुंच पैनल खोलें",
-      "quickAccessOnHoverDescription": "सक्षम होने पर, साइडबार में डैशबोर्ड बटन पर होवर करने पर त्वरित एक्सेस पैनल स्वचालित रूप से खुल जाता है"
+      "quickAccessOnHoverDescription": "सक्षम होने पर, साइडबार में डैशबोर्ड बटन पर होवर करने पर त्वरित एक्सेस पैनल स्वचालित रूप से खुल जाता है",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "टूलटिप्स",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }

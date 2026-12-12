@@ -393,7 +393,10 @@
       "preventDropdownCloseFocusReturn": "Impedir o retorno do foco ao fechar menus suspensos",
       "preventDropdownCloseFocusReturnDescription": "Quando ativado, fechar um menu suspenso (ex.: com Escape) não retornará o foco ao botão de ativação, evitando a exibição do anel de foco e da dica de ferramenta",
       "quickAccessOnHover": "Abrir painel de acesso rápido ao passar o cursor",
-      "quickAccessOnHoverDescription": "Quando ativado, o painel de acesso rápido abre automaticamente ao passar o cursor sobre o botão do painel na barra lateral"
+      "quickAccessOnHoverDescription": "Quando ativado, o painel de acesso rápido abre automaticamente ao passar o cursor sobre o botão do painel na barra lateral",
+      "showWslDrives": "Show WSL drives",
+      "hiddenDrives": "Hidden drives",
+      "unhideDrive": "Show again"
     },
     "tooltips": {
       "title": "Dicas",
@@ -1469,5 +1472,9 @@
   "splitOrientationHorizontal": "Top/bottom",
   "splitOrientationHorizontalTooltip": "Panes stack above and below each other",
   "dualLayout": "Dual layout (top/bottom)",
-  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below"
+  "dualLayoutTooltip": "Always show two stacked panes under the shared tab bar: Miller columns on top, detail list below",
+  "updateSource": "Update source",
+  "lastChecked": "Last checked",
+  "neverChecked": "Never",
+  "updatesManagedExternally": "Updates are managed by the installed package, but version and source are shown here."
 }
