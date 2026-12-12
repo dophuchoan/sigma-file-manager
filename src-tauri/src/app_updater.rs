@@ -16,7 +16,7 @@ use serde_json::Value;
 use tauri::Emitter;
 
 const GITHUB_RELEASES_API_URL: &str =
-    "https://api.github.com/repos/aleksey-hoffman/sigma-file-manager/releases?per_page=100";
+    "https://api.github.com/repos/dophuchoan/sigma-file-manager/releases?per_page=100";
 const MAX_INSTALLER_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
 const CONNECT_TIMEOUT_SECS: u64 = 5;
 const UPDATE_CHECK_TIMEOUT_SECS: u64 = 10;
@@ -576,6 +576,19 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
         .await
         .map_err(|error| format!("Failed to fetch releases feed: {}", error))?;
 
+    // The custom fork may not have published any release yet. GitHub answers
+    // 404 for a repo without releases in some cases and an empty list in
+    // others; both simply mean "no update", never an error toast.
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(UpdateCheckResult {
+            update_available: false,
+            latest_version: current_version,
+            release_url: String::new(),
+            installer_download_url: None,
+            installer_file_name: None,
+        });
+    }
+
     if !response.status().is_success() {
         return Err(format!("GitHub returned status {}", response.status()));
     }
@@ -714,6 +727,32 @@ mod tests {
             "https://objects.githubusercontent.com/setup.exe",
             MAX_RELEASE_REDIRECTS
         ));
+    }
+
+    #[test]
+    fn updater_points_to_custom_fork() {
+        assert_eq!(
+            GITHUB_RELEASES_API_URL,
+            "https://api.github.com/repos/dophuchoan/sigma-file-manager/releases?per_page=100"
+        );
+    }
+
+    #[test]
+    fn custom_version_scheme_orders_above_stock_and_below_next_custom() {
+        // Custom builds are versioned <next-patch>-custom.<build> so they
+        // upgrade stock 2.3.0, each custom build upgrades the previous one,
+        // and a future stock-style 2.3.1 tag would still win if ever used.
+        assert!(parse_version_to_number("2.3.1-custom.19") > parse_version_to_number("2.3.0"));
+        assert!(parse_version_to_number("2.3.1-custom.20") > parse_version_to_number("2.3.1-custom.19"));
+        assert!(parse_version_to_number("v2.3.1-custom.20") > parse_version_to_number("2.3.1-custom.19"));
+        assert!(parse_version_to_number("2.3.1") > parse_version_to_number("2.3.1-custom.99"));
+        assert!(is_semver_app_release_tag("v2.3.1-custom.20"));
+    }
+
+    #[test]
+    fn empty_release_list_means_no_update() {
+        assert!(parse_github_releases("[]").is_empty());
+        assert!(parse_github_releases("not json").is_empty());
     }
 
     #[test]
