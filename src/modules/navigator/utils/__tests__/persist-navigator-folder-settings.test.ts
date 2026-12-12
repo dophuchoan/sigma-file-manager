@@ -266,6 +266,10 @@ describe('persist navigator folder settings', () => {
         },
       },
       {
+        key: 'navigator.layoutDefaultExplicit',
+        value: true,
+      },
+      {
         key: 'navigator.listSortColumn',
         value: 'modified',
       },
@@ -306,6 +310,10 @@ describe('persist navigator folder settings', () => {
           title: 'gridLayout',
           name: 'grid',
         },
+      },
+      {
+        key: 'navigator.layoutDefaultExplicit',
+        value: true,
       },
       {
         key: 'navigator.showHiddenFiles',

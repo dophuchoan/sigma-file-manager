@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { clearNavigatorFolderSettings } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import {
+  createNavigatorFolderSettingsSnapshot,
   hasNavigatorFolderSettings,
   resolveNavigatorFolderSettings,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
@@ -26,8 +27,13 @@ export function useNavigatorFolderSettings(getActivePath: () => string | undefin
     return clearNavigatorFolderSettings(activePath.value);
   }
 
+  const globalLayout = computed(() => (
+    createNavigatorFolderSettingsSnapshot(userSettingsStore.userSettings.navigator).layout
+  ));
+
   return {
     applied,
+    globalLayout,
     clearFolderSettings,
     hasFolderSettings,
   };

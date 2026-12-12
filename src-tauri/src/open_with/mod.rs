@@ -317,3 +317,152 @@ pub fn invoke_modern_context_menu_item(file_paths: Vec<String>, command_id: u32)
         }
     }
 }
+
+fn executable_drop_extension(program_path: &str) -> Option<String> {
+    Path::new(program_path)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| extension.to_ascii_lowercase())
+        .filter(|extension| matches!(extension.as_str(), "bat" | "cmd" | "exe" | "ps1"))
+}
+
+/// Builds the single raw argument passed after `cmd.exe /C` for a batch
+/// script drop. Every path is wrapped in double quotes and the whole
+/// command is wrapped again, which is the quoting form cmd.exe requires
+/// when the program path itself is quoted. Paths containing a double
+/// quote are rejected by the caller (they cannot exist on Windows).
+fn build_cmd_batch_command_line(program_path: &str, file_paths: &[String]) -> String {
+    let mut command_line = format!("\"\"{}\"", program_path);
+    for file_path in file_paths {
+        command_line.push_str(&format!(" \"{}\"", file_path));
+    }
+    command_line.push('"');
+    command_line
+}
+
+/// Launches a program/script with dropped files as arguments, like
+/// dropping files onto a .bat in Explorer. The working directory is the
+/// program's own folder. The frontend asks the user to confirm first;
+/// this command only validates and spawns, detached.
+#[tauri::command]
+pub fn run_program_with_files(program_path: String, file_paths: Vec<String>) -> OpenWithResult {
+    if file_paths.is_empty() {
+        return failed_result("No files provided".to_string());
+    }
+
+    let Some(extension) = executable_drop_extension(&program_path) else {
+        return failed_result(format!(
+            "Not a runnable drop target: {}",
+            program_path
+        ));
+    };
+
+    let Some(absolute_program_path) = absolute_existing_path(&program_path) else {
+        return failed_result(format!("Program not found: {}", program_path));
+    };
+
+    let mut absolute_file_paths: Vec<String> = Vec::with_capacity(file_paths.len());
+    for file_path in &file_paths {
+        match absolute_existing_path(file_path) {
+            Some(absolute_file_path) => absolute_file_paths.push(absolute_file_path),
+            None => return failed_result(format!("File not found: {}", file_path)),
+        }
+    }
+
+    if absolute_program_path.contains('"')
+        || absolute_file_paths.iter().any(|path| path.contains('"'))
+    {
+        return failed_result("Paths containing double quotes cannot be launched".to_string());
+    }
+
+    let working_directory = Path::new(&absolute_program_path)
+        .parent()
+        .filter(|parent| parent.exists())
+        .map(|parent| parent.to_path_buf());
+
+    let mut command = match extension.as_str() {
+        "bat" | "cmd" => {
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                let mut command = Command::new("cmd.exe");
+                command.arg("/C").raw_arg(build_cmd_batch_command_line(
+                    &absolute_program_path,
+                    &absolute_file_paths,
+                ));
+                command
+            }
+            #[cfg(not(windows))]
+            {
+                return failed_result(
+                    "Batch scripts can only be launched on Windows".to_string(),
+                );
+            }
+        }
+        "ps1" => {
+            #[cfg(windows)]
+            let mut command = Command::new("powershell.exe");
+            #[cfg(not(windows))]
+            let mut command = Command::new("pwsh");
+            command
+                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+                .arg(&absolute_program_path)
+                .args(&absolute_file_paths);
+            command
+        }
+        _ => {
+            let mut command = Command::new(&absolute_program_path);
+            command.args(&absolute_file_paths);
+            command
+        }
+    };
+
+    if let Some(working_directory) = working_directory {
+        command.current_dir(working_directory);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const DETACHED_PROCESS: u32 = 0x00000008;
+        command.creation_flags(DETACHED_PROCESS);
+    }
+
+    match command.spawn() {
+        Ok(_) => successful_result(),
+        Err(spawn_error) => failed_result(format!("Failed to start program: {}", spawn_error)),
+    }
+}
+
+#[cfg(test)]
+mod executable_drop_tests {
+    use super::{build_cmd_batch_command_line, executable_drop_extension};
+
+    #[test]
+    fn classifies_runnable_drop_targets() {
+        assert_eq!(
+            executable_drop_extension(r"D:\tools\extract.BAT").as_deref(),
+            Some("bat")
+        );
+        assert_eq!(
+            executable_drop_extension("C:/Program Files/app/tool.exe").as_deref(),
+            Some("exe")
+        );
+        assert_eq!(executable_drop_extension(r"D:\tools\readme.txt"), None);
+        assert_eq!(executable_drop_extension(r"D:\tools"), None);
+    }
+
+    #[test]
+    fn quotes_batch_command_line_for_cmd() {
+        assert_eq!(
+            build_cmd_batch_command_line(
+                r"D:\my tools\extract.bat",
+                &[
+                    r"D:\downloads\a b.zip".to_string(),
+                    r"E:\c.zip".to_string()
+                ],
+            ),
+            r#"""D:\my tools\extract.bat" "D:\downloads\a b.zip" "E:\c.zip"""#
+        );
+    }
+}

@@ -476,7 +476,10 @@
       "groupingYesterday": "دیروز",
       "groupingThisWeek": "این هفته",
       "groupingThisMonth": "این ماه",
-      "groupingOlder": "قدیمی‌تر"
+      "groupingOlder": "قدیمی‌تر",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1144,7 +1147,12 @@
     "linkMetadataPerformanceWarning": "ممکن است مصرف حافظه را افزایش دهد و عملکرد را کاهش دهد.",
     "fillColumnWidth": "پر کردن عرض موجود",
     "setMinimumColumnWidths": "تنظیم حداقل عرض‌ها",
-    "items": "موارد"
+    "items": "موارد",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "در حال بارگذاری برنامه‌ها...",

@@ -510,7 +510,10 @@
       "groupingYesterday": "कल",
       "groupingThisWeek": "इस सप्ताह",
       "groupingThisMonth": "इस महीने",
-      "groupingOlder": "पुराना"
+      "groupingOlder": "पुराना",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1179,7 +1182,12 @@
     "linkMetadataPerformanceWarning": "मेमोरी उपयोग बढ़ा सकता है और प्रदर्शन घटा सकता है।",
     "fillColumnWidth": "उपलब्ध चौड़ाई भरें",
     "setMinimumColumnWidths": "न्यूनतम चौड़ाई सेट करें",
-    "items": "सामान"
+    "items": "सामान",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "प्रोग्राम लोड हो रहे हैं...",

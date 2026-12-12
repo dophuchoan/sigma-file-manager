@@ -510,7 +510,10 @@
       "groupingYesterday": "کل",
       "groupingThisWeek": "اس ہفتے",
       "groupingThisMonth": "اس مہینے",
-      "groupingOlder": "پرانا"
+      "groupingOlder": "پرانا",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1179,7 +1182,12 @@
     "linkMetadataPerformanceWarning": "میموری کے استعمال کو بڑھا سکتا ہے اور کارکردگی کو کم کر سکتا ہے۔",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "کم از کم چوڑائیاں مقرر کریں",
-    "items": "اشیاء"
+    "items": "اشیاء",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",

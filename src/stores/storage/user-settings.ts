@@ -160,6 +160,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       splitViewMode: 'split',
       splitOrientation: 'vertical',
       dualLayout: false,
+      layoutDefaultExplicit: false,
       folderSettings: {},
       folderIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
       fileIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,

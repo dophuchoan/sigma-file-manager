@@ -510,7 +510,10 @@
       "groupingYesterday": "Вчера",
       "groupingThisWeek": "На этой неделе",
       "groupingThisMonth": "В этом месяце",
-      "groupingOlder": "Ранее"
+      "groupingOlder": "Ранее",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1179,7 +1182,12 @@
     "linkMetadataPerformanceWarning": "Может увеличить использование памяти и снизить производительность.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Установить минимальную ширину",
-    "items": "Элементы"
+    "items": "Элементы",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "Загрузка программ...",

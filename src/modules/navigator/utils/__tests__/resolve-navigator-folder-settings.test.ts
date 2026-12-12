@@ -288,6 +288,24 @@ describe('resolve navigator folder settings', () => {
     expect(resolveNavigatorPaneLayout(navigator, 'D:/any', 1, false)).toBe('list');
   });
 
+  it('applies an explicitly saved default layout in the bottom dual pane', () => {
+    const base = createNavigator();
+    const navigator = createNavigator({
+      layout: {
+        ...base.layout,
+        type: {
+          title: 'columnsLayout',
+          name: 'columns',
+        },
+      },
+      layoutDefaultExplicit: true,
+    });
+
+    // Future folders without overrides open Columns in both panes.
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/future', 1, true)).toBe('columns');
+    expect(resolveNavigatorPaneLayout(navigator, 'D:/future', 0, true)).toBe('columns');
+  });
+
   it('stores an explicitly chosen layout even when it equals the global default', () => {
     const navigator = createNavigator();
 

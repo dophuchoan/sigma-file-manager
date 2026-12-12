@@ -481,7 +481,10 @@
       "groupingYesterday": "Dün",
       "groupingThisWeek": "Bu hafta",
       "groupingThisMonth": "Bu ay",
-      "groupingOlder": "Daha eski"
+      "groupingOlder": "Daha eski",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1149,7 +1152,12 @@
     "linkMetadataPerformanceWarning": "Bellek kullanımını artırabilir ve performansı düşürebilir.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
-    "items": "Öğeler"
+    "items": "Öğeler",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "Programlar yükleniyor...",

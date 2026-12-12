@@ -39,6 +39,7 @@ import {
   getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
 import { getVisibleListColumnDefinitions } from './utils/file-browser-list-columns';
+import { isExecutableDropTarget } from './utils/executable-drop';
 import {
   formatAbsoluteDateDisplay,
   formatRelativeDateDisplay,
@@ -528,7 +529,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             :data-in-clipboard="row.isInClipboard || undefined"
             :data-clipboard-type="row.clipboardType"
             :data-link-status="row.entry.link_status || undefined"
-            :data-drop-target="row.entry.is_dir || undefined"
+            :data-drop-target="row.entry.is_dir || isExecutableDropTarget(row.entry.path) || undefined"
+            :data-drop-kind="isExecutableDropTarget(row.entry.path) ? 'executable' : undefined"
             @mousedown="ctx.onEntryMouseDown(row.entry, $event)"
             @mouseup="ctx.onEntryMouseUp(row.entry, $event)"
             @focus="ctx.handleEntryFocus(row.entry, $event)"
@@ -959,6 +961,11 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry:hover::after {
   opacity: 1;
   transition: opacity var(--hover-transition-duration-in);
+}
+
+.file-browser-list-view__entry[data-drag-over][data-drop-kind='executable']::after {
+  background-color: hsl(38deg 92% 50% / 22%);
+  outline: 2px solid hsl(38deg 92% 50% / 85%);
 }
 
 .file-browser-list-view__entry[data-drag-over]::after {

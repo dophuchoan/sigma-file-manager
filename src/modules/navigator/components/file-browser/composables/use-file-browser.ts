@@ -54,6 +54,7 @@ import {
   type NavigatorSortSource,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { isExecutableDropTarget } from '../utils/executable-drop';
 
 function createNavigatorSortSettingsComputed(
   getSource: () => NavigatorSortSource,
@@ -438,8 +439,26 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     replaceSelection: selection.replaceSelection,
     entriesContainerRef,
     disableBackgroundDrop: isExternalMode,
-    fallbackDropHandler: internalDropHandler,
+    fallbackDropHandler: async (items, destinationPath, operation) => {
+      if (isExecutableDropTarget(destinationPath)) {
+        await selection.handleExecutableDrop(
+          items.map(item => item.path),
+          destinationPath,
+        );
+        return;
+      }
+
+      await internalDropHandler?.(items, destinationPath, operation);
+    },
     onDrop: async (items, destinationPath, operation) => {
+      if (isExecutableDropTarget(destinationPath)) {
+        await selection.handleExecutableDrop(
+          items.map(item => item.path),
+          destinationPath,
+        );
+        return;
+      }
+
       await selection.handleExternalDrop(
         items.map(item => item.path),
         destinationPath,
@@ -470,7 +489,11 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     currentPath: dataSource.currentPath,
     entriesContainerRef,
     disableBackgroundDrop: isExternalMode,
-    onDrop: (sourcePaths, targetPath, operation) => selection.handleExternalDrop(sourcePaths, targetPath, operation),
+    onDrop: (sourcePaths, targetPath, operation) => (
+      isExecutableDropTarget(targetPath)
+        ? selection.handleExecutableDrop(sourcePaths, targetPath)
+        : selection.handleExternalDrop(sourcePaths, targetPath, operation)
+    ),
     onUrlDrop: (urls, targetPath) => {
       selection.handleExternalUrlDrop(urls, targetPath);
     },
@@ -715,6 +738,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     handleTopLevelNameConflictMerge: selection.handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel: selection.handleTopLevelNameConflictCancel,
     permanentDeleteConfirm: selection.permanentDeleteConfirm,
+    executableDropConfirm: selection.executableDropConfirm,
 
     getImageThumbnail: imageThumbnails.getImageThumbnail,
     getImageThumbnailPlaceholder: imageThumbnails.getImageThumbnailPlaceholder,

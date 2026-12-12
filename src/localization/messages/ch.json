@@ -481,7 +481,10 @@
       "groupingYesterday": "昨天",
       "groupingThisWeek": "本周",
       "groupingThisMonth": "本月",
-      "groupingOlder": "更早"
+      "groupingOlder": "更早",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1149,7 +1152,12 @@
     "linkMetadataPerformanceWarning": "可能会增加内存使用量并降低性能。",
     "fillColumnWidth": "填充可用宽度",
     "setMinimumColumnWidths": "设置最小宽度",
-    "items": "项目"
+    "items": "项目",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

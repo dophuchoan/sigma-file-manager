@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ItemTagsField } from '@/components/ui/tag-selector';
 import type { DirEntry } from '@/types/dir-entry';
 import FileBrowserListSizeSpinner from './file-browser-list-size-spinner.vue';
+import FileBrowserEntryAgeBadge from './file-browser-entry-age-badge.vue';
 import FileBrowserListSizeValue from './file-browser-list-size-value.vue';
 
 interface FileBrowserListDateDisplay {
@@ -100,17 +101,20 @@ const tagsColumnInteractionAttrs = computed(() => {
       />
     </template>
     <template v-else-if="props.columnId === 'modified'">
-      <span
-        v-if="props.row.modifiedDate.showHoverSwap"
-        class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"
-      >
-        <span class="file-browser-list-view__date-hover-primary">{{ props.row.modifiedDate.primary }}</span>
-        <span class="file-browser-list-view__date-hover-absolute">{{ props.row.modifiedDate.absolute }}</span>
+      <span class="file-browser-list-view__modified-cell">
+        <FileBrowserEntryAgeBadge :modified-time="props.row.entry.modified_time" />
+        <span
+          v-if="props.row.modifiedDate.showHoverSwap"
+          class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"
+        >
+          <span class="file-browser-list-view__date-hover-primary">{{ props.row.modifiedDate.primary }}</span>
+          <span class="file-browser-list-view__date-hover-absolute">{{ props.row.modifiedDate.absolute }}</span>
+        </span>
+        <span
+          v-else
+          class="file-browser-list-view__date-hover"
+        >{{ props.row.modifiedDate.primary }}</span>
       </span>
-      <span
-        v-else
-        class="file-browser-list-view__date-hover"
-      >{{ props.row.modifiedDate.primary }}</span>
     </template>
     <template v-else-if="props.columnId === 'created'">
       <span
@@ -165,3 +169,11 @@ const tagsColumnInteractionAttrs = computed(() => {
     </template>
   </span>
 </template>
+
+<style scoped>
+.file-browser-list-view__modified-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+</style>

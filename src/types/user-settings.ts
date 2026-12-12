@@ -439,6 +439,10 @@ export type UserSettingsNavigator = {
   splitViewMode: SplitViewMode;
   splitOrientation: SplitOrientation;
   dualLayout: boolean;
+  // True once the user explicitly applies a layout as the default for all
+  // folders; then the dual preset (top Columns / bottom List) no longer
+  // overrides the global default layout.
+  layoutDefaultExplicit?: boolean;
   folderSettings: NavigatorFolderSettingsMap;
   folderIconTheme: NavigatorIconTheme;
   fileIconTheme: NavigatorIconTheme;

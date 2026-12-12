@@ -61,6 +61,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const {
   applied,
+  globalLayout,
   clearFolderSettings,
   hasFolderSettings,
 } = useNavigatorFolderSettings(() => props.path);
@@ -73,6 +74,7 @@ const groupingOptions = computed(() => NAVIGATOR_GROUPING_OPTIONS.map(option => 
   label: t(option.labelKey),
 })));
 const defaultSaved = ref(false);
+const layoutDefaultSaved = ref(false);
 const SAVED_CONFIRMATION_MS = 1500;
 let savedConfirmationTimer = 0;
 
@@ -120,6 +122,20 @@ async function handleLayoutChange(value: string | number) {
 
 async function setLayout(layoutName: LayoutType) {
   await persistFolderPatch({ layout: layoutName });
+}
+
+function layoutLabel(layout: LayoutType) {
+  return t(layout);
+}
+
+async function handleApplyLayoutAsDefault() {
+  // Only the global default layout changes; existing per-folder overrides
+  // are kept and still win for those folders.
+  await persistNavigatorOptions('global', { layout: currentLayout.value });
+  layoutDefaultSaved.value = true;
+  window.setTimeout(() => {
+    layoutDefaultSaved.value = false;
+  }, SAVED_CONFIRMATION_MS);
 }
 
 async function handleGroupingChange(value: unknown) {
@@ -223,6 +239,29 @@ async function handleUseGlobalSettings() {
                 </TabsList>
               </Tabs>
             </DropdownMenuItem>
+            <div class="file-browser-pane-options-menu__layout-default">
+              <DropdownMenuItem
+                class="file-browser-pane-options-menu__action"
+                @select.prevent="handleApplyLayoutAsDefault"
+              >
+                <CheckIcon
+                  v-if="layoutDefaultSaved"
+                  :size="16"
+                  class="file-browser-pane-options-menu__action-icon"
+                />
+                <BookmarkIcon
+                  v-else
+                  :size="16"
+                  class="file-browser-pane-options-menu__action-icon"
+                />
+                {{ layoutDefaultSaved
+                  ? t('settings.navigator.layoutDefaultSaved')
+                  : t('settings.navigator.applyLayoutAsDefault') }}
+              </DropdownMenuItem>
+              <p class="file-browser-pane-options-menu__layout-default-note">
+                {{ t('settings.navigator.currentDefaultLayout', { layout: layoutLabel(globalLayout) }) }}
+              </p>
+            </div>
             <DropdownMenuItem
               @select.prevent
               class="navigator-settings-menu__item navigator-settings-menu__row"
@@ -367,6 +406,20 @@ async function handleUseGlobalSettings() {
 
 .file-browser-pane-options-menu__icon {
   stroke: hsl(var(--foreground) / 70%);
+}
+
+.file-browser-pane-options-menu__layout-default {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 4px 4px;
+  gap: 2px;
+}
+
+.file-browser-pane-options-menu__layout-default-note {
+  padding: 0 6px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .file-browser-pane-options-menu__override-content {

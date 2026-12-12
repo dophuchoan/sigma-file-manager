@@ -74,7 +74,7 @@ const dragSession = useFileBrowserDragSession();
 const activeFileBrowserDragState = dragSession.dragState;
 
 const showTabPreview = true;
-const NAVIGATOR_TAB_WIDTH = 124;
+const NAVIGATOR_TAB_WIDTH = 168;
 const LONG_PRESS_DELAY = 500;
 const LONG_PRESS_MOVE_THRESHOLD = 10;
 const TAB_DRAG_HOVER_OPEN_DELAY = 500;
@@ -527,7 +527,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   -webkit-app-region: no-drag;
   background-color: transparent;
-  color: hsl(var(--muted-foreground));
+  color: hsl(var(--foreground) / 82%);
   cursor: pointer;
   gap: 8px;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -623,9 +623,16 @@ onBeforeUnmount(() => {
 .tab__title {
   overflow: hidden;
   min-width: 0;
-  font-size: 12px;
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tab[is-active="true"] .tab__title {
+  font-weight: 600;
 }
 
 .tab__alias-input {

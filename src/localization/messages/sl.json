@@ -510,7 +510,10 @@
       "groupingYesterday": "Včeraj",
       "groupingThisWeek": "Ta teden",
       "groupingThisMonth": "Ta mesec",
-      "groupingOlder": "Starejše"
+      "groupingOlder": "Starejše",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1179,7 +1182,12 @@
     "linkMetadataPerformanceWarning": "Lahko poveča porabo pomnilnika in zmanjša zmogljivost.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Nastavi minimalne širine",
-    "items": "Predmeti"
+    "items": "Predmeti",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "Nalagam programe...",

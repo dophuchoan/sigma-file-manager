@@ -30,6 +30,10 @@ function getGlobalNavigatorOptionEntries(
       key: 'navigator.layout.type',
       value: toNavigatorFolderLayoutType(patch.layout),
     });
+    entries.push({
+      key: 'navigator.layoutDefaultExplicit',
+      value: true,
+    });
   }
 
   if (patch.listSortColumn !== undefined) {

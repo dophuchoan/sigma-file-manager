@@ -488,7 +488,10 @@
       "groupingYesterday": "Hôm qua",
       "groupingThisWeek": "Tuần này",
       "groupingThisMonth": "Tháng này",
-      "groupingOlder": "Cũ hơn"
+      "groupingOlder": "Cũ hơn",
+      "applyLayoutAsDefault": "Áp dụng mặc định cho mọi thư mục",
+      "currentDefaultLayout": "Mặc định hiện tại: {layout}",
+      "layoutDefaultSaved": "Đã lưu layout mặc định"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1158,7 +1161,12 @@
     "linkMetadataPerformanceWarning": "Có thể tăng mức sử dụng bộ nhớ và giảm hiệu năng.",
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Đặt độ rộng tối thiểu",
-    "items": "Mục"
+    "items": "Mục",
+    "executableDropTitle": "Chạy chương trình với file đã thả?",
+    "executableDropDescription": "Chương trình sau sẽ được chạy:",
+    "executableDropFiles": "Với {count} file đã thả làm tham số:",
+    "executableDropRun": "Chạy",
+    "executableDropFailed": "Không chạy được chương trình"
   },
   "openWith": {
     "loadingPrograms": "Đang tải chương trình...",

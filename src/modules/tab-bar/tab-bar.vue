@@ -298,4 +298,33 @@ onBeforeUnmount(() => {
   min-width: 0;
   flex: 1;
 }
+
+/* Dual panes: tabs share the bar width (140-220px each) instead of a
+   fixed narrow width that truncated labels like "Website Deploy".
+   Only when there are too many tabs does the bar scroll. */
+
+.tab-bar--compact .tab-bar__base {
+  width: 100%;
+}
+
+.tab-bar--compact .tab-draggable {
+  min-width: 0;
+  flex: 1;
+}
+
+.tab-bar--compact .draggable-list--horizontal {
+  display: flex;
+  width: 100%;
+}
+
+.tab-bar--compact .draggable-list__item {
+  min-width: 140px;
+  max-width: 220px;
+  flex: 1 1 180px;
+}
+
+.tab-bar--compact .item-drag-handle,
+.tab-bar--compact .tab {
+  width: 100%;
+}
 </style>

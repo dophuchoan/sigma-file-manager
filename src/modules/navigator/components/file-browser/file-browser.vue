@@ -22,6 +22,7 @@ import FileBrowserInboundDragOverlay from './file-browser-inbound-drag-overlay.v
 import FileBrowserConflictDialog from './file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from './file-browser-top-level-conflict-dialog.vue';
 import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue';
+import ExecutableDropConfirmDialog from './executable-drop-confirm-dialog.vue';
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
@@ -384,6 +385,14 @@ defineExpose({
       :entries="permanentDeletePendingEntries"
       @update:open="fb.permanentDeleteConfirm.handleOpenChange"
       @confirm="fb.permanentDeleteConfirm.handleConfirm"
+    />
+
+    <ExecutableDropConfirmDialog
+      :open="fb.executableDropConfirm.isOpen.value"
+      :program-path="fb.executableDropConfirm.programPath.value"
+      :file-paths="fb.executableDropConfirm.filePaths.value"
+      @update:open="fb.executableDropConfirm.handleOpenChange"
+      @confirm="fb.executableDropConfirm.handleConfirm"
     />
 
     <ArchiveOptionsDialog

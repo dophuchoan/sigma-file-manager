@@ -339,7 +339,7 @@ export function resolveNavigatorPaneLayout(
     return explicitLayout;
   }
 
-  if (dualLayout) {
+  if (dualLayout && !navigator.layoutDefaultExplicit) {
     return paneIndex === 0 ? 'columns' : 'list';
   }
 

@@ -55,6 +55,7 @@ import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import { discardStagedVirtualFiles } from '@/composables/use-virtual-files-drag';
+import { isExecutableDropTarget } from '../utils/executable-drop';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -621,6 +622,89 @@ export function useFileBrowserSelection(
     onRefresh();
     clipboardStore.discardClipboard();
     return true;
+  }
+
+  // Dropping files onto a .bat/.cmd/.exe/.ps1 launches it with the dropped
+  // paths as arguments (Explorer/OneCommander behavior). Always confirm
+  // first, naming the program and every dropped file; no remembered bypass.
+  const executableDropConfirm = (() => {
+    const isOpen = ref(false);
+    const programPath = ref('');
+    const filePaths = ref<string[]>([]);
+    let pendingResolve: ((confirmed: boolean) => void) | null = null;
+
+    function requestConfirm(program: string, files: string[]): Promise<boolean> {
+      programPath.value = program;
+      filePaths.value = files;
+      return new Promise((resolve) => {
+        pendingResolve = resolve;
+        isOpen.value = true;
+      });
+    }
+
+    function handleConfirm() {
+      pendingResolve?.(true);
+      pendingResolve = null;
+      isOpen.value = false;
+    }
+
+    function handleOpenChange(value: boolean) {
+      if (!value) {
+        pendingResolve?.(false);
+        pendingResolve = null;
+        programPath.value = '';
+        filePaths.value = [];
+      }
+
+      isOpen.value = value;
+    }
+
+    return {
+      isOpen,
+      programPath,
+      filePaths,
+      requestConfirm,
+      handleConfirm,
+      handleOpenChange,
+    };
+  })();
+
+  async function handleExecutableDrop(sourcePaths: string[], programPath: string): Promise<boolean> {
+    const files = sourcePaths.filter(path => path !== programPath);
+
+    if (files.length === 0 || !isExecutableDropTarget(programPath)) {
+      return false;
+    }
+
+    const confirmed = await executableDropConfirm.requestConfirm(programPath, files);
+
+    if (!confirmed) {
+      return false;
+    }
+
+    try {
+      const result = await invoke<{
+        success: boolean;
+        error: string | null;
+      }>(
+        'run_program_with_files',
+        {
+          programPath,
+          filePaths: files,
+        },
+      );
+
+      if (!result.success) {
+        toast.error(result.error ?? t('fileBrowser.executableDropFailed'));
+        return false;
+      }
+
+      return true;
+    }
+    catch (error) {
+      toast.error(String(error));
+      return false;
+    }
   }
 
   async function handleExternalDrop(sourcePaths: string[], targetPath: string, operation: 'copy' | 'move' = 'copy'): Promise<boolean> {
@@ -1206,6 +1290,8 @@ export function useFileBrowserSelection(
     createLinksForEntries,
     pasteItems,
     handleExternalDrop,
+    handleExecutableDrop,
+    executableDropConfirm,
     handleExternalUrlDrop,
     deleteItems,
     startRename,

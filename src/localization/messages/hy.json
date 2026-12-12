@@ -510,7 +510,10 @@
       "groupingYesterday": "Երեկ",
       "groupingThisWeek": "Այս շաբաթ",
       "groupingThisMonth": "Այս ամիս",
-      "groupingOlder": "Ավելի հին"
+      "groupingOlder": "Ավելի հին",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1179,7 +1182,12 @@
       "unsupported": "Չի աջակցվում"
     },
     "linkMetadataPerformanceWarning": "Կարող է մեծացնել հիշողության օգտագործումը և նվազեցնել կատարողականությունը։",
-    "items": "Իրեր"
+    "items": "Իրեր",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "Ծրագրերը բեռնվում են...",

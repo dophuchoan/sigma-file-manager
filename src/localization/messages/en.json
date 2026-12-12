@@ -517,7 +517,10 @@
       "groupingYesterday": "Yesterday",
       "groupingThisWeek": "This week",
       "groupingThisMonth": "This month",
-      "groupingOlder": "Older"
+      "groupingOlder": "Older",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1188,7 +1191,12 @@
       "unsupported": "Unsupported"
     },
     "linkMetadataPerformanceWarning": "May increase memory usage and reduce performance.",
-    "items": "Items"
+    "items": "Items",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "Loading programs...",

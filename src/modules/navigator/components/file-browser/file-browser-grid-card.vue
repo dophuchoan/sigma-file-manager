@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import FileBrowserGridFolderMeter from './file-browser-grid-folder-meter.vue';
 import { getFolderMeterFraction } from './utils/file-browser-folder-meter';
+import { isExecutableDropTarget } from './utils/executable-drop';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -367,7 +368,8 @@ watch(imagePreviewPlaceholderSrc, () => {
     :data-selected="ctx.isEntrySelected(props.entry) || undefined"
     :data-in-clipboard="clipboardPathsMap.has(props.entry.path) || undefined"
     :data-clipboard-type="clipboardPathsMap.get(props.entry.path) || undefined"
-    :data-drop-target="props.variant === 'dir' || undefined"
+    :data-drop-target="props.variant === 'dir' || isExecutableDropTarget(props.entry.path) || undefined"
+    :data-drop-kind="isExecutableDropTarget(props.entry.path) ? 'executable' : undefined"
     @mousedown="ctx.onEntryMouseDown(props.entry, $event)"
     @mouseup="ctx.onEntryMouseUp(props.entry, $event)"
     @focus="ctx.handleEntryFocus(props.entry, $event)"
@@ -871,5 +873,17 @@ watch(imagePreviewPlaceholderSrc, () => {
   outline: var(--drop-target-outline);
   outline-offset: var(--drop-target-outline-offset);
   transition: opacity var(--hover-transition-duration-in);
+}
+</style>
+
+<style scoped>
+.file-browser-grid-card[data-drag-over][data-drop-kind='executable'] {
+  outline: 2px solid hsl(38deg 92% 50% / 85%);
+  outline-offset: -2px;
+}
+
+.file-browser-grid-card[data-drag-over][data-drop-kind='executable'] .file-browser-grid-card__overlay--hover {
+  background-color: hsl(38deg 92% 50% / 22%);
+  opacity: 1;
 }
 </style>

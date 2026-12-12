@@ -510,7 +510,10 @@
       "groupingYesterday": "אתמול",
       "groupingThisWeek": "השבוע",
       "groupingThisMonth": "החודש",
-      "groupingOlder": "ישן יותר"
+      "groupingOlder": "ישן יותר",
+      "applyLayoutAsDefault": "Apply as default for all folders",
+      "currentDefaultLayout": "Current default: {layout}",
+      "layoutDefaultSaved": "Default layout saved"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -1179,7 +1182,12 @@
       "unsupported": "לא נתמך"
     },
     "linkMetadataPerformanceWarning": "עלול להגדיל את צריכת הזיכרון ולפגוע בביצועים.",
-    "items": "פריטים"
+    "items": "פריטים",
+    "executableDropTitle": "Run program with dropped files?",
+    "executableDropDescription": "The following program will be launched:",
+    "executableDropFiles": "With {count} dropped file(s) as arguments:",
+    "executableDropRun": "Run",
+    "executableDropFailed": "Failed to launch program"
   },
   "openWith": {
     "loadingPrograms": "טוען תוכניות...",

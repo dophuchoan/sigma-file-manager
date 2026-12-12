@@ -17,6 +17,7 @@ import { getPathDisplayName } from '@/utils/normalize-path';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import QuickAccessDriveRows from '@/modules/nav-sidebar/components/quick-access-drive-rows.vue';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
+import FileBrowserEntryAgeBadge from './file-browser-entry-age-badge.vue';
 import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserListView from './file-browser-list-view.vue';
 import {
@@ -25,6 +26,7 @@ import {
 } from './file-browser-entry-groups';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes, formatDate } from './utils';
+import { isExecutableDropTarget } from './utils/executable-drop';
 import {
   getColumnAncestorPaths,
   isActiveColumnEntry,
@@ -477,14 +479,15 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                 'file-browser-columns-view__entry--current': column.isCurrent,
               }"
               :title="entry.name"
-              :data-entry-path="column.isCurrent ? entry.path : undefined"
+              :data-entry-path="column.isCurrent || isExecutableDropTarget(entry.path) ? entry.path : undefined"
               :data-ancestor-active="!column.isCurrent
                 && column.nextColumnPath
                 && isActiveColumnEntry(entry.path, column.nextColumnPath)
                 ? 'true'
                 : undefined"
               :data-selected="column.isCurrent && ctx.isEntrySelected(entry) ? 'true' : undefined"
-              :data-drop-target="entry.is_dir || undefined"
+              :data-drop-target="entry.is_dir || isExecutableDropTarget(entry.path) || undefined"
+              :data-drop-kind="isExecutableDropTarget(entry.path) ? 'executable' : undefined"
               @mousedown="column.isCurrent ? ctx.onEntryMouseDown(entry, $event) : undefined"
               @mouseup="column.isCurrent ? ctx.onEntryMouseUp(entry, $event) : undefined"
               @click="!column.isCurrent ? handleAncestorEntryClick(entry, column) : undefined"
@@ -502,6 +505,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               />
               <span class="file-browser-columns-view__entry-name">{{ entry.name }}</span>
               <template v-if="column.isCurrent">
+                <FileBrowserEntryAgeBadge :modified-time="entry.modified_time" />
                 <span
                   v-if="showEntrySize"
                   class="file-browser-columns-view__entry-size"
@@ -609,9 +613,9 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   flex-shrink: 0;
   align-items: baseline;
   padding: 6px 8px 4px;
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  font-weight: 600;
+  color: hsl(var(--foreground) / 78%);
+  font-size: 12px;
+  font-weight: 700;
   gap: 8px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -733,6 +737,7 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   overflow: hidden;
   min-width: 0;
   flex: 1;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -773,5 +778,19 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   .file-browser-columns-view__entry {
     transition: none;
   }
+}
+</style>
+
+<style scoped>
+.file-browser-columns-view__entry[data-drag-over] {
+  background-color: var(--drop-target-background);
+  outline: var(--drop-target-outline);
+  outline-offset: var(--drop-target-outline-offset);
+}
+
+.file-browser-columns-view__entry[data-drag-over][data-drop-kind='executable'] {
+  background-color: hsl(38deg 92% 50% / 22%);
+  outline: 2px solid hsl(38deg 92% 50% / 85%);
+  outline-offset: -2px;
 }
 </style>
