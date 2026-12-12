@@ -43,7 +43,7 @@ const forwarded = useForwardPropsEmits(props, emits);
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
   backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
+  background-color: hsl(var(--menu-surface));
   box-shadow: var(--shadow-md);
   color: hsl(var(--popover-foreground));
   transform-origin: var(--reka-context-menu-content-transform-origin);

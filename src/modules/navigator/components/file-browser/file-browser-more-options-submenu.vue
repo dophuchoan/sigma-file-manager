@@ -321,7 +321,6 @@ async function invokeMenuItem(item: MenuListItem) {
 .more-options-submenu {
   min-width: 200px;
   max-width: 320px;
-  padding: 4px 0;
 }
 
 .more-options-submenu__scroll-container {

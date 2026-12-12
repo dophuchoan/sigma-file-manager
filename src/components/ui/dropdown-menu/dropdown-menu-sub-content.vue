@@ -18,7 +18,8 @@ defineOptions({
 const props = withDefaults(
   defineProps<DropdownMenuSubContentProps>(),
   {
-    sideOffset: 4,
+    sideOffset: 6,
+    alignOffset: -4,
   },
 );
 const emits = defineEmits<DropdownMenuSubContentEmits>();
@@ -38,16 +39,17 @@ const forwarded = useForwardPropsEmits(props, emits);
 
 <style>
 .sigma-ui-dropdown-menu-sub-content {
-  z-index: 50;
+  z-index: 51;
   overflow: hidden;
   min-width: 8rem;
   padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
   backdrop-filter: blur(var(--backdrop-filter-blur));
-  background-color: hsl(var(--popover));
+  background-color: hsl(var(--menu-surface));
   box-shadow: var(--shadow-lg);
   color: hsl(var(--popover-foreground));
+  outline: none;
   transform-origin: var(--reka-dropdown-menu-content-transform-origin);
 }
 
