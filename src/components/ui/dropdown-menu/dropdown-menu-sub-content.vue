@@ -45,9 +45,8 @@ const forwarded = useForwardPropsEmits(props, emits);
   padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  background-color: rgb(255 255 255 / 92%) !important;
-  opacity: 1;
-  backdrop-filter: none !important;
+  backdrop-filter: blur(var(--backdrop-filter-blur));
+  background-color: hsl(var(--popover));
   box-shadow: var(--shadow-lg);
   color: hsl(var(--popover-foreground));
   outline: none;
@@ -84,9 +83,5 @@ const forwarded = useForwardPropsEmits(props, emits);
     opacity: 0;
     transform: scale(0.95);
   }
-}
-
-.dark .sigma-ui-dropdown-menu-sub-content {
-  background-color: rgb(32 36 43 / 90%) !important;
 }
 </style>

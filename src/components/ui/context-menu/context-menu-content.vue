@@ -39,12 +39,11 @@ const forwarded = useForwardPropsEmits(props, emits);
   z-index: 200;
   overflow: hidden;
   min-width: 8rem;
-  padding: 8px;
+  padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
-  background-color: rgb(255 255 255 / 92%) !important;
-  opacity: 1;
-  backdrop-filter: none !important;
+  backdrop-filter: blur(var(--backdrop-filter-blur));
+  background-color: hsl(var(--popover));
   box-shadow: var(--shadow-md);
   color: hsl(var(--popover-foreground));
   transform-origin: var(--reka-context-menu-content-transform-origin);
@@ -80,9 +79,5 @@ const forwarded = useForwardPropsEmits(props, emits);
     opacity: 0;
     transform: scale(0.95);
   }
-}
-
-.dark .sigma-ui-context-menu-content {
-  background-color: rgb(32 36 43 / 90%) !important;
 }
 </style>
