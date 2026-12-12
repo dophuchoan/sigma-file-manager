@@ -591,7 +591,22 @@
         "launchAtStartupAction": "فعال کریں (تجویز کردہ)"
       }
     },
-    "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں"
+    "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں",
+    "dualLayout": {
+      "title": "Dual layout (top/bottom)",
+      "description": "Miller columns appearance and behavior. Applies live.",
+      "iconSize": "Icon size",
+      "rowHeight": "Row height",
+      "fontSize": "Font size",
+      "destinationWidth": "Destination column width",
+      "maxAncestorColumns": "Max ancestor columns",
+      "stripWidth": "Collapsed strip width",
+      "animationEnabled": "Column slide animation",
+      "animationDuration": "Animation duration",
+      "ageBadges": "Age badges",
+      "recursiveAge": "Folder age from newest descendant",
+      "reset": "Reset to defaults"
+    }
   },
   "projectGithubButtons": {
     "projectPage": "پروجیکٹ صفحہ",
@@ -1199,7 +1214,8 @@
     "executableDropFailed": "Failed to launch program",
     "age": "Age",
     "editPathTooltip": "Click empty header area to edit path",
-    "invalidPath": "Invalid path"
+    "invalidPath": "Invalid path",
+    "sortByName": "Sort by name"
   },
   "openWith": {
     "loadingPrograms": "پروگرامز لوڈ ہو رہے ہیں…",

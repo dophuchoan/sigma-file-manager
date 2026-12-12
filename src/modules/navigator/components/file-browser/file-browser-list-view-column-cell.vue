@@ -110,6 +110,8 @@ const tagsColumnInteractionAttrs = computed(() => {
         <FileBrowserEntryAgeBadge
           v-if="showAgeBadge"
           :modified-time="props.row.entry.modified_time"
+          :path="props.row.entry.path"
+          :is-dir="props.row.entry.is_dir"
         />
         <span
           v-if="props.row.modifiedDate.showHoverSwap"

@@ -14,6 +14,7 @@ mod copy_move_job;
 mod default_file_manager;
 mod delete_job;
 mod dir_reader;
+mod dir_age;
 mod dir_size;
 mod dir_watcher;
 mod extensions;
@@ -403,6 +404,7 @@ pub fn run() {
             dir_reader::mount_drive,
             dir_reader::disconnect_drive,
             dir_reader::mount_network_share,
+            dir_age::get_newest_descendants_batch,
             dir_size::get_dir_size,
             dir_size::get_dir_sizes_batch,
             dir_size::get_dir_size_progress,

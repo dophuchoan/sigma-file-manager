@@ -493,6 +493,21 @@
       "currentDefaultLayout": "Mặc định hiện tại: {layout}",
       "layoutDefaultSaved": "Đã lưu layout mặc định"
     },
+    "dualLayout": {
+      "title": "Dual layout (trên/dưới)",
+      "description": "Giao diện và hành vi cột Miller. Áp dụng ngay.",
+      "iconSize": "Kích thước icon",
+      "rowHeight": "Chiều cao hàng",
+      "fontSize": "Cỡ chữ",
+      "destinationWidth": "Độ rộng cột đích",
+      "maxAncestorColumns": "Số cột cha tối đa",
+      "stripWidth": "Độ rộng strip thu gọn",
+      "animationEnabled": "Animation trượt cột",
+      "animationDuration": "Thời lượng animation",
+      "ageBadges": "Badge Age",
+      "recursiveAge": "Age thư mục theo con mới nhất",
+      "reset": "Đặt lại mặc định"
+    },
     "tabs": {
       "lastTabCloseBehavior": {
         "title": "Khi tab cuối cùng được đóng",
@@ -1177,7 +1192,8 @@
     "executableDropFiles": "Với {count} file đã thả làm tham số:",
     "executableDropRun": "Chạy",
     "executableDropFailed": "Không chạy được chương trình",
-    "editPathTooltip": "Bấm vùng trống trên header để sửa đường dẫn",
+    "editPathTooltip": "Bấm vào tên thư mục để sửa đường dẫn",
+    "sortByName": "Sắp xếp theo tên",
     "invalidPath": "Đường dẫn không hợp lệ"
   },
   "openWith": {

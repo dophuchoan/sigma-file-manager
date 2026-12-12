@@ -9,10 +9,11 @@ export type ColumnHeaderClickZone
     | 'resize'
     | 'other';
 
-// Clicking the empty/background area of the column header row opens the
-// inline path editor. Existing header behaviors keep priority: the
-// ancestor column name expands that level, destination AGE/SIZE/
-// MODIFIED (and name) headers sort, resize handles drag.
+// Destination header hit zones are precise: clicking exactly the
+// folder-name text opens the inline path editor, while the empty area
+// around it sorts by name. AGE/SIZE/MODIFIED headers sort their own
+// columns and resize handles drag. Ancestor headers keep their zones:
+// the name expands that level, empty area opens the path editor.
 export function classifyColumnHeaderClick(target: EventTarget | null): ColumnHeaderClickZone {
   if (!(target instanceof Element)) {
     return 'other';
@@ -20,6 +21,10 @@ export function classifyColumnHeaderClick(target: EventTarget | null): ColumnHea
 
   if (target.closest('.file-browser-columns-view__detail-resize-handle')) {
     return 'resize';
+  }
+
+  if (target.closest('.file-browser-columns-view__destination-name-text')) {
+    return 'path-editor';
   }
 
   if (target.closest('.file-browser-columns-view__detail-header')) {
@@ -37,7 +42,8 @@ export function classifyColumnHeaderClick(target: EventTarget | null): ColumnHea
   }
 
   if (target.closest('.file-browser-columns-view__column-header--current')) {
-    return 'path-editor';
+    // Empty destination header background sorts by name.
+    return 'sort';
   }
 
   return 'other';

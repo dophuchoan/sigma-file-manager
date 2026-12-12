@@ -2,6 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import type { DualLayoutSettings } from '@/modules/navigator/utils/dual-layout-settings';
+
+export type { DualLayoutSettings };
+
 type NestedPaths<T, K extends keyof T = keyof T> = K extends string
   ? T[K] extends Record<string, unknown>
     ? T[K] extends unknown[]
@@ -450,6 +454,7 @@ export type UserSettingsNavigator = {
   splitViewMode: SplitViewMode;
   splitOrientation: SplitOrientation;
   dualLayout: boolean;
+  dualLayoutSettings?: Partial<DualLayoutSettings>;
   // True once the user explicitly applies a layout as the default for all
   // folders; then the dual preset (top Columns / bottom List) no longer
   // overrides the global default layout.

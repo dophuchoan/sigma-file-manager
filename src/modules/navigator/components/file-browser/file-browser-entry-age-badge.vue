@@ -6,12 +6,43 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { getEntryAge } from './utils/entry-age';
+import { useRecursiveAgeStore } from '@/stores/runtime/recursive-age';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { resolveDualLayoutSettings } from '@/modules/navigator/utils/dual-layout-settings';
 
 const props = defineProps<{
   modifiedTime: number;
+  path?: string;
+  isDir?: boolean;
 }>();
 
-const age = computed(() => getEntryAge(props.modifiedTime, Date.now()));
+const recursiveAgeStore = useRecursiveAgeStore();
+const userSettingsStore = useUserSettingsStore();
+const recursiveEnabled = computed(() => resolveDualLayoutSettings(
+  userSettingsStore.userSettings.navigator.dualLayoutSettings,
+).recursiveAgeEnabled);
+
+// Folder badges show the newest descendant activity once the async
+// recursive lookup lands; before that, the folder's own age shows.
+const recursiveInfo = computed(() => (
+  props.isDir && props.path && recursiveEnabled.value
+    ? recursiveAgeStore.getInfo(props.path)
+    : undefined
+));
+const effectiveModifiedTime = computed(() => Math.max(
+  props.modifiedTime,
+  recursiveInfo.value?.newestTime ?? 0,
+));
+const age = computed(() => getEntryAge(effectiveModifiedTime.value, Date.now()));
+const title = computed(() => {
+  const info = recursiveInfo.value;
+
+  if (!info || info.newestTime <= props.modifiedTime) {
+    return undefined;
+  }
+
+  return `${info.newestPath}\n${new Date(info.newestTime).toLocaleString()}`;
+});
 </script>
 
 <template>
@@ -19,6 +50,7 @@ const age = computed(() => getEntryAge(props.modifiedTime, Date.now()));
     v-if="age"
     class="file-browser-entry-age-badge"
     :class="`file-browser-entry-age-badge--${age.bucket}`"
+    :title="title"
   >{{ age.label }}</span>
 </template>
 

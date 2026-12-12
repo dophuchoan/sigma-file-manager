@@ -40,6 +40,8 @@ import {
 import QuickAccessDriveRows from '@/modules/nav-sidebar/components/quick-access-drive-rows.vue';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import FileBrowserEntryAgeBadge from './file-browser-entry-age-badge.vue';
+import { useRecursiveAgeStore } from '@/stores/runtime/recursive-age';
+import { resolveDualLayoutSettings } from '@/modules/navigator/utils/dual-layout-settings';
 import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserListView from './file-browser-list-view.vue';
 import {
@@ -51,7 +53,6 @@ import { formatBytes, formatDate } from './utils';
 import { isExecutableDropTarget } from './utils/executable-drop';
 import { animateScrollTo, cancelScrollAnimation } from './utils/smooth-scroll';
 import {
-  COLUMN_FLIP_DURATION_MS,
   COLUMN_FLIP_EASING,
   columnFlipKeyframes,
   resolveColumnFlipPlan,
@@ -97,6 +98,18 @@ const showHiddenFiles = computed(() => resolveNavigatorFolderSettings(
   ctx.currentPath.value,
 ).showHiddenFiles);
 
+const dualSettings = computed(() => resolveDualLayoutSettings(
+  userSettingsStore.userSettings.navigator.dualLayoutSettings,
+));
+const flipDurationMs = computed(() => (
+  dualSettings.value.animationEnabled ? dualSettings.value.animationDurationMs : 0
+));
+const columnsStyle = computed(() => ({
+  '--dual-icon-size': `${dualSettings.value.iconSize}px`,
+  '--dual-row-height': `${dualSettings.value.rowHeight}px`,
+  '--dual-font-size': `${dualSettings.value.fontSize}px`,
+}));
+
 function displayPathsFor(paths: string[]): string[] {
   // At a drive root (D:/) prepend a This PC / Locations column listing
   // all drives with capacity bars, OneCommander style: the drives column
@@ -135,7 +148,7 @@ function holdEntriesForFlip() {
     flipEntriesHoldTimer = null;
     settledCurrentEntries.value = ctx.entries.value;
     settledCurrentPath.value = ctx.currentPath.value;
-  }, COLUMN_FLIP_DURATION_MS);
+  }, flipDurationMs.value);
 }
 
 watch(
@@ -212,7 +225,11 @@ const columns = computed<MillerColumn[]>(() => {
   // OneCommander layout: the destination column has a fixed width pinned
   // to the pane's right edge at any depth, full ancestors share the
   // remaining width equally, older ones collapse to slim strips (see util).
-  const layout = resolveColumnLayout(displayPaths.length, containerWidth.value);
+  const layout = resolveColumnLayout(displayPaths.length, containerWidth.value, {
+    destinationWidth: dualSettings.value.destinationWidth,
+    maxAncestorColumns: dualSettings.value.maxAncestorColumns,
+    stripWidth: dualSettings.value.stripWidth,
+  });
 
   return displayPaths.map((path, index) => {
     const isCurrent = index === displayPaths.length - 1;
@@ -240,9 +257,16 @@ const currentColumnWidth = computed(() => columns.value.at(-1)?.width ?? 0);
 // Group-by is kept in Columns: the destination column renders the same
 // sections (kind / modified / none, per the folder grouping setting) as
 // list view. Ancestor columns stay flat compact navigation.
-const currentColumnSections = computed<FileBrowserEntrySection[]>(() => (
-  getFileBrowserEntrySections(displayedCurrentEntries.value, ctx.grouping.value)
-));
+const recursiveAgeStore = useRecursiveAgeStore();
+const currentColumnSections = computed<FileBrowserEntrySection[]>(() => {
+  void recursiveAgeStore.revision;
+  return getFileBrowserEntrySections(
+    displayedCurrentEntries.value,
+    ctx.grouping.value,
+    Date.now(),
+    entry => recursiveAgeStore.getEffectiveModifiedTime(entry),
+  );
+});
 
 function columnSections(column: MillerColumn): FileBrowserEntrySection[] {
   if (column.isCurrent) {
@@ -284,7 +308,7 @@ const visibleDetail = computed(() => resolveVisibleDetailColumns(
   detailVisibility.value,
   detailWidths.value,
 ));
-const showEntryAge = computed(() => visibleDetail.value.age);
+const showEntryAge = computed(() => visibleDetail.value.age && dualSettings.value.ageBadgesEnabled);
 const showEntrySize = computed(() => visibleDetail.value.size);
 const showEntryModified = computed(() => visibleDetail.value.modified);
 
@@ -433,6 +457,10 @@ async function loadAncestorColumns(paths: string[]) {
 }
 
 function prefersReducedMotion(): boolean {
+  if (!dualSettings.value.animationEnabled) {
+    return true;
+  }
+
   return typeof window !== 'undefined'
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
@@ -576,7 +604,7 @@ function runPendingFlip(container: HTMLElement): boolean {
     }
 
     const animation = element.animate(columnFlipKeyframes(item), {
-      duration: COLUMN_FLIP_DURATION_MS,
+      duration: flipDurationMs.value,
       easing: COLUMN_FLIP_EASING,
       fill: 'backwards',
     });
@@ -858,10 +886,12 @@ function handleCollapsedColumnClick(column: MillerColumn) {
   void ctx.navigateToPath(column.path);
 }
 
-// Inline path editor over the header row: clicking the empty header
-// background opens it prefilled with the destination path (selected,
-// ready to copy), Enter navigates, Esc/blur cancels. Ancestor name,
-// sort headers and resize handles keep their own clicks.
+// Inline path editor over the header row: clicking exactly the
+// destination folder-name text (or empty ancestor header area) opens
+// it prefilled with the path, selected and ready to copy. Enter
+// navigates, Esc/blur cancels. Empty destination header area sorts by
+// name; ancestor name, detail sort headers and resize handles keep
+// their own clicks.
 const isPathEditorOpen = ref(false);
 const pathEditorDraft = ref('');
 const pathEditorInputRef = ref<HTMLInputElement | null>(null);
@@ -909,6 +939,16 @@ function handleHeaderRowClick(event: MouseEvent): boolean {
     event.preventDefault();
     event.stopPropagation();
     openPathEditor();
+    return true;
+  }
+
+  // Clicks on the destination header background itself (padding/gaps
+  // outside every cell) sort by name, same as the empty name area.
+  if (event.target === event.currentTarget
+    && (event.currentTarget as HTMLElement).classList.contains(
+      'file-browser-columns-view__column-header--current',
+    )) {
+    handleDetailHeaderSort('name');
     return true;
   }
 
@@ -1000,6 +1040,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
     <div
       ref="containerRef"
       class="file-browser-columns-view"
+      :style="columnsStyle"
       data-e2e-root="file-browser-columns"
       @contextmenu.self="ctx.handleBackgroundContextMenu(ctx.currentPath.value, 'columns')"
       @wheel="handleColumnsWheel"
@@ -1041,7 +1082,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
             v-if="!column.isCurrent"
             type="button"
             class="file-browser-columns-view__column-header file-browser-columns-view__column-header--ancestor"
-            :title="`${column.path}\n${t('fileBrowser.editPathTooltip')}`"
+            :title="column.path"
             @click="handleHeaderRowClick($event) || handleAncestorColumnClick(column)"
             @contextmenu="ctx.handleBackgroundContextMenu(column.path, 'columns')"
           >
@@ -1053,30 +1094,42 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
             <ContextMenuTrigger as-child>
               <header
                 class="file-browser-columns-view__column-header file-browser-columns-view__column-header--current"
-                :title="`${displayedColumnPath(column)}\n${t('fileBrowser.editPathTooltip')}`"
+                :title="displayedColumnPath(column)"
                 @click="handleHeaderRowClick"
               >
-                <button
-                  type="button"
+                <div
                   class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--name"
                   @click="handleDetailHeaderSort('name')"
                 >
-                  <span class="file-browser-columns-view__column-header-name">
+                  <button
+                    type="button"
+                    class="file-browser-columns-view__column-header-name file-browser-columns-view__destination-name-text"
+                    :title="`${displayedColumnPath(column)}\n${t('fileBrowser.editPathTooltip')}`"
+                    @click.stop="openPathEditor(displayedColumnPath(column))"
+                  >
                     {{ getPathDisplayName(displayedColumnPath(column)) }}
-                  </span>
-                  <ArrowUpIcon
-                    v-if="detailSortColumn === 'name' && detailSortDirection === 'asc'"
-                    :size="12"
-                  />
-                  <ArrowDownIcon
-                    v-else-if="detailSortColumn === 'name' && detailSortDirection === 'desc'"
-                    :size="12"
-                  />
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    class="file-browser-columns-view__detail-header-sort-area"
+                    :aria-label="t('fileBrowser.sortByName')"
+                    @click.stop="handleDetailHeaderSort('name')"
+                  >
+                    <ArrowUpIcon
+                      v-if="detailSortColumn === 'name' && detailSortDirection === 'asc'"
+                      :size="12"
+                    />
+                    <ArrowDownIcon
+                      v-else-if="detailSortColumn === 'name' && detailSortDirection === 'desc'"
+                      :size="12"
+                    />
+                  </button>
+                </div>
                 <span
                   v-if="showEntryAge"
                   class="file-browser-columns-view__detail-cell"
                   :style="detailWidthStyle('age')"
+                  @click="handleDetailHeaderSort('modified')"
                 >
                   <span
                     class="file-browser-columns-view__detail-resize-handle"
@@ -1087,7 +1140,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                   <button
                     type="button"
                     class="file-browser-columns-view__detail-header"
-                    @click="handleDetailHeaderSort('modified')"
+                    @click.stop="handleDetailHeaderSort('modified')"
                   >
                     {{ t('fileBrowser.age') }}
                     <ArrowUpIcon
@@ -1104,6 +1157,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                   v-if="showEntrySize"
                   class="file-browser-columns-view__detail-cell"
                   :style="detailWidthStyle('size')"
+                  @click="handleDetailHeaderSort('size')"
                 >
                   <span
                     class="file-browser-columns-view__detail-resize-handle"
@@ -1114,7 +1168,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                   <button
                     type="button"
                     class="file-browser-columns-view__detail-header file-browser-columns-view__detail-header--end"
-                    @click="handleDetailHeaderSort('size')"
+                    @click.stop="handleDetailHeaderSort('size')"
                   >
                     {{ t('fileBrowser.size') }}
                     <ArrowUpIcon
@@ -1131,6 +1185,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                   v-if="showEntryModified"
                   class="file-browser-columns-view__detail-cell"
                   :style="detailWidthStyle('modified')"
+                  @click="handleDetailHeaderSort('modified')"
                 >
                   <span
                     class="file-browser-columns-view__detail-resize-handle"
@@ -1141,7 +1196,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                   <button
                     type="button"
                     class="file-browser-columns-view__detail-header"
-                    @click="handleDetailHeaderSort('modified')"
+                    @click.stop="handleDetailHeaderSort('modified')"
                   >
                     {{ t('fileBrowser.modified') }}
                     <ArrowUpIcon
@@ -1241,7 +1296,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
               >
                 <FileBrowserEntryIcon
                   :entry="entry"
-                  :size="column.isCurrent ? 18 : 16"
+                  :size="column.isCurrent ? dualSettings.iconSize : Math.max(12, dualSettings.iconSize - 2)"
                   class="file-browser-columns-view__entry-icon"
                   :class="{ 'file-browser-columns-view__entry-icon--folder': entry.is_dir }"
                 />
@@ -1252,7 +1307,11 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
                     class="file-browser-columns-view__entry-age"
                     :style="detailWidthStyle('age')"
                   >
-                    <FileBrowserEntryAgeBadge :modified-time="entry.modified_time" />
+                    <FileBrowserEntryAgeBadge
+                      :modified-time="entry.modified_time"
+                      :path="entry.path"
+                      :is-dir="entry.is_dir"
+                    />
                   </span>
                   <span
                     v-if="showEntrySize"
@@ -1431,7 +1490,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
   align-items: baseline;
   padding: 6px 8px 4px;
   color: hsl(var(--foreground) / 78%);
-  font-size: 12px;
+  font-size: var(--dual-font-size, 12px);
   font-weight: 700;
   gap: 8px;
   letter-spacing: 0.02em;
@@ -1441,7 +1500,7 @@ function handleAncestorColumnClick(column: MillerColumn, event?: MouseEvent) {
 
 .file-browser-columns-view__column-header--current {
   border-bottom: 1px solid hsl(var(--border) / 60%);
-  cursor: text;
+  cursor: pointer;
   padding-inline: 12px;
 }
 
@@ -1508,12 +1567,13 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
 .file-browser-columns-view__entry {
   position: relative;
   display: flex;
+  min-height: var(--dual-row-height, 26px);
   align-items: center;
   padding: 3px 6px;
   border-radius: var(--radius-sm);
   color: hsl(var(--foreground));
   cursor: default;
-  font-size: 12px;
+  font-size: var(--dual-font-size, 12px);
   gap: 6px;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
@@ -1636,6 +1696,56 @@ button.file-browser-columns-view__column-header--ancestor:focus-visible {
   min-width: 0;
   flex: 1;
   text-align: start;
+}
+
+/* Exactly the folder-name text edits the path; the empty area after
+   it (sort-area button) sorts by name. */
+
+.file-browser-columns-view__destination-name-text {
+  overflow: hidden;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: text;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  text-transform: inherit;
+  white-space: nowrap;
+}
+
+.file-browser-columns-view__destination-name-text:hover {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.file-browser-columns-view__destination-name-text:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 50%);
+  outline-offset: 1px;
+}
+
+.file-browser-columns-view__detail-header-sort-area {
+  display: inline-flex;
+  min-width: 24px;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.file-browser-columns-view__detail-header-sort-area:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 50%);
+  outline-offset: 1px;
 }
 
 .file-browser-columns-view__detail-header--end {

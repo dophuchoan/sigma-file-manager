@@ -562,7 +562,22 @@
         "launchAtStartupAction": "启用（推荐）"
       }
     },
-    "unavailableInPortableVersion": "便携版不可用"
+    "unavailableInPortableVersion": "便携版不可用",
+    "dualLayout": {
+      "title": "Dual layout (top/bottom)",
+      "description": "Miller columns appearance and behavior. Applies live.",
+      "iconSize": "Icon size",
+      "rowHeight": "Row height",
+      "fontSize": "Font size",
+      "destinationWidth": "Destination column width",
+      "maxAncestorColumns": "Max ancestor columns",
+      "stripWidth": "Collapsed strip width",
+      "animationEnabled": "Column slide animation",
+      "animationDuration": "Animation duration",
+      "ageBadges": "Age badges",
+      "recursiveAge": "Folder age from newest descendant",
+      "reset": "Reset to defaults"
+    }
   },
   "projectGithubButtons": {
     "projectPage": "项目页面",
@@ -1169,7 +1184,8 @@
     "executableDropFailed": "Failed to launch program",
     "age": "Age",
     "editPathTooltip": "Click empty header area to edit path",
-    "invalidPath": "Invalid path"
+    "invalidPath": "Invalid path",
+    "sortByName": "Sort by name"
   },
   "openWith": {
     "loadingPrograms": "正在加载程序...",

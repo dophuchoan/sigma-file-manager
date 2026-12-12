@@ -522,6 +522,21 @@
       "currentDefaultLayout": "Current default: {layout}",
       "layoutDefaultSaved": "Default layout saved"
     },
+    "dualLayout": {
+      "title": "Dual layout (top/bottom)",
+      "description": "Miller columns appearance and behavior. Applies live.",
+      "iconSize": "Icon size",
+      "rowHeight": "Row height",
+      "fontSize": "Font size",
+      "destinationWidth": "Destination column width",
+      "maxAncestorColumns": "Max ancestor columns",
+      "stripWidth": "Collapsed strip width",
+      "animationEnabled": "Column slide animation",
+      "animationDuration": "Animation duration",
+      "ageBadges": "Age badges",
+      "recursiveAge": "Folder age from newest descendant",
+      "reset": "Reset to defaults"
+    },
     "tabs": {
       "lastTabCloseBehavior": {
         "title": "When last tab is closed",
@@ -1207,7 +1222,8 @@
     "executableDropFiles": "With {count} dropped file(s) as arguments:",
     "executableDropRun": "Run",
     "executableDropFailed": "Failed to launch program",
-    "editPathTooltip": "Click empty header area to edit path",
+    "editPathTooltip": "Click the folder name to edit path",
+    "sortByName": "Sort by name",
     "invalidPath": "Invalid path"
   },
   "openWith": {

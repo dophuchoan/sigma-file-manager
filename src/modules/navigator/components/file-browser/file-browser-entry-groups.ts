@@ -210,11 +210,16 @@ function createKindSections(entries: readonly DirEntry[]): FileBrowserEntrySecti
   return sections.filter(section => section.entries.length > 0);
 }
 
-function createModifiedSections(entries: readonly DirEntry[], now: number): FileBrowserEntrySection[] {
+function createModifiedSections(
+  entries: readonly DirEntry[],
+  now: number,
+  getModifiedTime?: (entry: DirEntry) => number,
+): FileBrowserEntrySection[] {
   const entriesBySection = new Map<FileBrowserModifiedSectionId, DirEntry[]>();
 
   for (const entry of entries) {
-    const sectionId = getFileBrowserModifiedSectionId(Number(entry.modified_time), now);
+    const modifiedTime = getModifiedTime ? getModifiedTime(entry) : Number(entry.modified_time);
+    const sectionId = getFileBrowserModifiedSectionId(modifiedTime, now);
     const sectionEntries = entriesBySection.get(sectionId) ?? [];
     sectionEntries.push(entry);
     entriesBySection.set(sectionId, sectionEntries);
@@ -258,6 +263,7 @@ export function getFileBrowserEntrySections(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
   now = Date.now(),
+  getModifiedTime?: (entry: DirEntry) => number,
 ): FileBrowserEntrySection[] {
   switch (grouping) {
     case 'none':
@@ -265,7 +271,7 @@ export function getFileBrowserEntrySections(
     case 'kind':
       return createKindSections(entries);
     case 'modified':
-      return createModifiedSections(entries, now);
+      return createModifiedSections(entries, now, getModifiedTime);
 
     default: {
       const unhandledGrouping: never = grouping;

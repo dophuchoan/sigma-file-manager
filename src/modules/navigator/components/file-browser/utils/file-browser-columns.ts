@@ -141,7 +141,21 @@ export interface ColumnLayoutItem {
  * ancestors full at the default width and let the first ResizeObserver
  * pass correct it.
  */
-export function resolveColumnLayout(columnCount: number, containerWidth: number): ColumnLayoutItem[] {
+export interface ColumnLayoutOptions {
+  destinationWidth?: number;
+  maxAncestorColumns?: number;
+  stripWidth?: number;
+}
+
+export function resolveColumnLayout(
+  columnCount: number,
+  containerWidth: number,
+  options: ColumnLayoutOptions = {},
+): ColumnLayoutItem[] {
+  const destinationWidth = options.destinationWidth ?? COLUMN_CURRENT_WIDTH;
+  const maxAncestorColumns = options.maxAncestorColumns ?? COLUMN_MAX_FULL_ANCESTORS;
+  const stripWidth = options.stripWidth ?? COLUMN_COLLAPSED_WIDTH;
+  const narrowMinWidth = Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, destinationWidth);
   if (columnCount <= 0) {
     return [];
   }
@@ -155,19 +169,19 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
 
   if (!measured) {
     fullAncestors = Math.min(3, ancestorCount);
-    currentWidth = COLUMN_CURRENT_WIDTH;
+    currentWidth = destinationWidth;
     ancestorWidths = Array.from({ length: fullAncestors }, () => COLUMN_ANCESTOR_WIDTH);
   }
   else if (ancestorCount === 0) {
     fullAncestors = 0;
-    currentWidth = Math.min(COLUMN_CURRENT_WIDTH, containerWidth);
+    currentWidth = Math.min(destinationWidth, containerWidth);
   }
   else {
-    const maxFull = Math.min(COLUMN_MAX_FULL_ANCESTORS, ancestorCount);
+    const maxFull = Math.min(maxAncestorColumns, ancestorCount);
     const minFull = Math.min(COLUMN_MIN_FULL_ANCESTORS, ancestorCount);
 
     function ancestorMinWidth(full: number): number {
-      return (ancestorCount - full) * COLUMN_COLLAPSED_WIDTH
+      return (ancestorCount - full) * stripWidth
         + full * COLUMN_ANCESTOR_MIN_WIDTH;
     }
 
@@ -181,24 +195,24 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
       return null;
     }
 
-    const preferred = largestFitting(COLUMN_CURRENT_WIDTH);
+    const preferred = largestFitting(destinationWidth);
 
     if (preferred !== null && preferred >= minFull) {
       fullAncestors = preferred;
-      currentWidth = COLUMN_CURRENT_WIDTH;
+      currentWidth = destinationWidth;
     }
     else {
       // Preserve the nearest ancestors by shrinking the current column
       // toward its narrow floor; never trade its width for more than the
       // minimum full ancestors, though.
-      const narrow = largestFitting(COLUMN_CURRENT_NARROW_MIN_WIDTH);
+      const narrow = largestFitting(narrowMinWidth);
       fullAncestors = narrow === null
         ? 0
         : Math.max(preferred ?? 0, Math.min(narrow, minFull));
       currentWidth = Math.min(
-        COLUMN_CURRENT_WIDTH,
+        destinationWidth,
         Math.max(
-          Math.min(COLUMN_CURRENT_NARROW_MIN_WIDTH, containerWidth),
+          Math.min(narrowMinWidth, containerWidth),
           containerWidth - ancestorMinWidth(fullAncestors),
         ),
       );
@@ -208,7 +222,7 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
     // pixels from integer division go to the nearest ancestors.
     if (fullAncestors > 0) {
       const remaining = containerWidth - currentWidth
-        - (ancestorCount - fullAncestors) * COLUMN_COLLAPSED_WIDTH;
+        - (ancestorCount - fullAncestors) * stripWidth;
       const baseWidth = Math.max(
         COLUMN_ANCESTOR_MIN_WIDTH,
         Math.floor(remaining / fullAncestors),
@@ -242,7 +256,7 @@ export function resolveColumnLayout(columnCount: number, containerWidth: number)
 
     return {
       state: 'collapsed' as const,
-      width: COLUMN_COLLAPSED_WIDTH,
+      width: stripWidth,
     };
   });
 }

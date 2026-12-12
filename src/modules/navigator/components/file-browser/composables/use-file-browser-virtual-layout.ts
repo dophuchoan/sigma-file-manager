@@ -14,6 +14,7 @@ import {
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
 import normalizePath from '@/utils/normalize-path';
+import { useRecursiveAgeStore } from '@/stores/runtime/recursive-age';
 import { computeVerticalVirtualRange } from '@/composables/use-vertical-virtual-list';
 import {
   getFileBrowserEntrySections,
@@ -182,12 +183,13 @@ function createListRows(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
   entryDescription?: (entry: DirEntry) => string | undefined,
+  getModifiedTime?: (entry: DirEntry) => number,
 ): FileBrowserVirtualRow[] {
   const rows: FileBrowserVirtualRow[] = [];
   let offset = 0;
   let entryIndex = 0;
 
-  for (const section of getFileBrowserEntrySections(entries, grouping)) {
+  for (const section of getFileBrowserEntrySections(entries, grouping, Date.now(), getModifiedTime)) {
     if (section.showHeader) {
       rows.push({
         type: 'list-section',
@@ -364,8 +366,14 @@ function createGridRows(
   columnCount: number,
   gridGap: number,
   grouping: NavigatorGrouping,
+  getModifiedTime?: (entry: DirEntry) => number,
 ): FileBrowserVirtualRow[] {
-  const sections = getFileBrowserEntrySections(entries, grouping).map(toGridSectionDefinition);
+  const sections = getFileBrowserEntrySections(
+    entries,
+    grouping,
+    Date.now(),
+    getModifiedTime,
+  ).map(toGridSectionDefinition);
 
   let offset = 0;
   const rows: FileBrowserVirtualRow[] = [];
@@ -392,6 +400,7 @@ export function createFileBrowserVirtualRows(options: {
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: boolean;
   grouping: NavigatorGrouping;
+  getModifiedTime?: (entry: DirEntry) => number;
 }): FileBrowserVirtualRow[] {
   const grouping = options.grouping;
 
@@ -402,10 +411,11 @@ export function createFileBrowserVirtualRows(options: {
       getGridColumnCount(options.viewportWidth, gridGap),
       gridGap,
       grouping,
+      options.getModifiedTime,
     );
   }
 
-  return createListRows(options.entries, grouping, options.entryDescription);
+  return createListRows(options.entries, grouping, options.entryDescription, options.getModifiedTime);
 }
 
 export function getFileBrowserGridNavigationEntry(
@@ -452,8 +462,11 @@ export function useFileBrowserVirtualLayout(options: {
   const gridGap = computed(() => getFileBrowserGridGap(!!options.increaseFileViewGaps?.()));
   const gridColumnCount = computed(() => getGridColumnCount(viewportWidth.value, gridGap.value));
 
+  const recursiveAgeStore = useRecursiveAgeStore();
   const rows = computed<FileBrowserVirtualRow[]>(() => {
+    void recursiveAgeStore.revision;
     return createFileBrowserVirtualRows({
+      getModifiedTime: entry => recursiveAgeStore.getEffectiveModifiedTime(entry),
       entries: options.entries.value,
       layout: options.layout(),
       viewportWidth: viewportWidth.value,

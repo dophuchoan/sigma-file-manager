@@ -10,6 +10,9 @@ import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
+import { useRecursiveAgeStore } from '@/stores/runtime/recursive-age';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { resolveDualLayoutSettings } from '@/modules/navigator/utils/dual-layout-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import {
   sortFileBrowserEntries,
@@ -38,10 +41,25 @@ export function useFileBrowserEntries(
   const itemCountsStore = useItemCountsStore();
   const linkMetadataStore = useLinkMetadataStore();
   const userStatsStore = useUserStatsStore();
+  const recursiveAgeStore = useRecursiveAgeStore();
+  const userSettingsStore = useUserSettingsStore();
+
+  function recursiveAgeEnabled(): boolean {
+    return resolveDualLayoutSettings(
+      userSettingsStore.userSettings.navigator.dualLayoutSettings,
+    ).recursiveAgeEnabled;
+  }
+
   const quickSearchCache = shallowRef(createFileBrowserQuickSearchCache());
 
   watch(dirContents, () => {
     quickSearchCache.value = createFileBrowserQuickSearchCache();
+    // Visible folders get recursive Age lookups in the background;
+    // badges/sort/group update when results land.
+
+    if (dirContents.value && recursiveAgeEnabled()) {
+      recursiveAgeStore.requestForEntries(dirContents.value.entries);
+    }
   });
 
   function isHiddenFile(entry: DirEntry): boolean {
@@ -75,6 +93,11 @@ export function useFileBrowserEntries(
         tags: userStatsStore.tags,
         taggedItems: userStatsStore.taggedItems,
       };
+
+      if (column === 'modified' && recursiveAgeEnabled()) {
+        void recursiveAgeStore.revision;
+        sortContext.getModifiedTime = entry => recursiveAgeStore.getEffectiveModifiedTime(entry);
+      }
 
       if (column === 'items') {
         void itemCountsStore.sortRevision;

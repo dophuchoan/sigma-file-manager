@@ -19,6 +19,8 @@ export type FileBrowserEntrySortTagContext = {
   tags: ItemTag[];
   taggedItems: TaggedItem[];
   getLinkSortFields?: (entry: DirEntry) => LinkMetadataSortFields;
+  /** Recursive newest-descendant time for folders (Age semantics). */
+  getModifiedTime?: (entry: DirEntry) => number;
 };
 
 const nameCollator = new Intl.Collator(undefined, { numeric: true });
@@ -54,6 +56,7 @@ export function sortFileBrowserEntries(
   const multiplier = direction === 'asc' ? 1 : -1;
   const tagNamesByPath = tagContext ? createTagNamesByPath(tagContext) : new Map<string, string[]>();
   const getLinkSortFields = tagContext?.getLinkSortFields;
+  const getModifiedTime = tagContext?.getModifiedTime;
 
   return [...items].sort((entryA, entryB) => {
     let comparison: number;
@@ -93,7 +96,8 @@ export function sortFileBrowserEntries(
       comparison = sizeA - sizeB;
     }
     else if (column === 'modified') {
-      comparison = Number(entryA.modified_time) - Number(entryB.modified_time);
+      comparison = (getModifiedTime ? getModifiedTime(entryA) : Number(entryA.modified_time))
+        - (getModifiedTime ? getModifiedTime(entryB) : Number(entryB.modified_time));
     }
     else if (column === 'created') {
       comparison = Number(entryA.created_time) - Number(entryB.created_time);

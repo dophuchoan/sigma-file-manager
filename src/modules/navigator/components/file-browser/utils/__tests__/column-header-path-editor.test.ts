@@ -52,14 +52,44 @@ describe('classifyColumnHeaderClick', () => {
     )).toBe('resize');
   });
 
-  it('opens the path editor from destination header background', () => {
+  it('opens the path editor from exactly the destination folder-name text', () => {
     const header = element(
       '<header class="file-browser-columns-view__column-header--current">'
+      + '<div class="file-browser-columns-view__detail-header '
+      + 'file-browser-columns-view__detail-header--name">'
+      + '<button class="file-browser-columns-view__column-header-name '
+      + 'file-browser-columns-view__destination-name-text">___WebsiteDeploy</button>'
+      + '<button class="file-browser-columns-view__detail-header-sort-area"></button>'
+      + '</div></header>',
+    );
+
+    expect(classifyColumnHeaderClick(
+      header.querySelector('.file-browser-columns-view__destination-name-text'),
+    )).toBe('path-editor');
+  });
+
+  it('sorts by name from the empty area around the destination name', () => {
+    const header = element(
+      '<header class="file-browser-columns-view__column-header--current">'
+      + '<div class="file-browser-columns-view__detail-header '
+      + 'file-browser-columns-view__detail-header--name">'
+      + '<button class="file-browser-columns-view__destination-name-text">TMP</button>'
+      + '<button class="file-browser-columns-view__detail-header-sort-area"></button>'
+      + '</div>'
       + '<span class="file-browser-columns-view__detail-cell"></span></header>',
     );
 
-    expect(classifyColumnHeaderClick(header)).toBe('path-editor');
-    expect(classifyColumnHeaderClick(header.querySelector('span'))).toBe('path-editor');
+    // Empty sort-area button, name cell padding and header background.
+    expect(classifyColumnHeaderClick(
+      header.querySelector('.file-browser-columns-view__detail-header-sort-area'),
+    )).toBe('sort');
+    expect(classifyColumnHeaderClick(
+      header.querySelector('.file-browser-columns-view__detail-header--name'),
+    )).toBe('sort');
+    expect(classifyColumnHeaderClick(header)).toBe('sort');
+    expect(classifyColumnHeaderClick(
+      header.querySelector('.file-browser-columns-view__detail-cell'),
+    )).toBe('sort');
   });
 
   it('ignores clicks outside the header row', () => {
