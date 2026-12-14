@@ -27,7 +27,7 @@ const MACOS_UNIQUE_ICON_EXTENSIONS = new Set([
   'icns',
 ]);
 
-export const NAVIGATOR_ICON_PREFETCH_SIZES = [18, 24, 48] as const;
+export const NAVIGATOR_ICON_PREFETCH_SIZES = [18] as const;
 const SYSTEM_ICON_PREFETCH_CONCURRENCY = 6;
 
 const systemIconCache = new Map<string, string | null>();
@@ -101,7 +101,13 @@ export function getSystemIconCacheKey(request: SystemIconRequest): string {
   const iconSize = Math.max(8, Math.min(256, Math.round(request.size)));
 
   if (request.isDir) {
-    return `dir:${request.path.toLowerCase()}:${iconSize}`;
+    // Ordinary folders share one generic system folder icon; only drive
+    // roots and well-known user folders can carry a distinct shell icon.
+    const normalizedPath = request.path.replaceAll('\\', '/').toLowerCase();
+    const segments = normalizedPath.split('/').filter(Boolean);
+    const specialFolders = new Set(['desktop', 'documents', 'downloads', 'pictures', 'music', 'videos']);
+    const isSpecial = segments.length <= 1 || specialFolders.has(segments.at(-1) ?? '');
+    return isSpecial ? `dir:${normalizedPath}:${iconSize}` : `dir:generic:${iconSize}`;
   }
 
   const normalizedExtension = request.extension?.toLowerCase() ?? '';

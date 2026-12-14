@@ -14,6 +14,7 @@ use std::fs;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use sha2::{Digest, Sha256};
 
 static ICON_DATA_URL_CACHE: Lazy<Mutex<LruCache<String, String>>> = Lazy::new(|| {
     Mutex::new(LruCache::new(
@@ -73,7 +74,21 @@ fn has_unique_icon(extension: &Option<String>) -> bool {
 
 fn file_icon_cache_key(path: &str, is_dir: bool, extension: &Option<String>, size: u16) -> String {
     if is_dir {
-        return format!("dir:{}:{size}", path.to_lowercase());
+        // Ordinary folders share the generic shell folder icon. Drive roots,
+        // well-known user folders, and folders with a desktop.ini custom
+        // icon keep a per-path key.
+        let normalized = path.replace('\\', "/").to_lowercase();
+        let segments: Vec<&str> = normalized.split('/').filter(|s| !s.is_empty()).collect();
+        let special = ["desktop", "documents", "downloads", "pictures", "music", "videos"];
+        let has_custom = normalize_path_for_os(path).join("desktop.ini").is_file();
+        let is_special = segments.len() <= 1
+            || segments.last().is_some_and(|last| special.contains(last))
+            || has_custom;
+        return if is_special {
+            format!("dir:{normalized}:{size}")
+        } else {
+            format!("dir:generic:{size}")
+        };
     }
 
     let normalized_extension = extension
@@ -405,6 +420,77 @@ pub(crate) fn get_path_icon_data_url(path: &Path, size: u16) -> Option<String> {
     get_icon_data_url_uncached(path, size).ok()
 }
 
+
+// Persistent icon cache: shell extraction + PNG encode is the slow part of
+// cold start, and the in-memory LRU dies with the process. Data URLs are
+// stored one file per cache key under a versioned directory; bump the
+// version to invalidate everything (e.g. after association/icon changes
+// that make cached icons stale). Size-capped with oldest-first eviction.
+const ICON_DISK_CACHE_VERSION: &str = "icon-cache-v1";
+const ICON_DISK_CACHE_MAX_FILES: usize = 2000;
+const ICON_DISK_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
+
+fn icon_disk_cache_dir() -> Option<PathBuf> {
+    let dir = crate::app_dirs::local_data_dir_without_app()?.join(ICON_DISK_CACHE_VERSION);
+    fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+fn icon_disk_cache_file(dir: &Path, cache_key: &str) -> PathBuf {
+    let digest = Sha256::digest(cache_key.as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    dir.join(format!("{hex}.txt"))
+}
+
+fn read_icon_disk_cache(cache_key: &str) -> Option<String> {
+    let file = icon_disk_cache_file(&icon_disk_cache_dir()?, cache_key);
+    let data_url = fs::read_to_string(file).ok()?;
+    data_url.starts_with("data:image/png;base64,").then_some(data_url)
+}
+
+fn write_icon_disk_cache(cache_key: &str, data_url: &str) {
+    let Some(dir) = icon_disk_cache_dir() else { return };
+    let file = icon_disk_cache_file(&dir, cache_key);
+    // Write-then-rename so a crash never leaves a truncated icon.
+    let temp = file.with_extension("tmp");
+    if fs::write(&temp, data_url).is_ok() {
+        let _ = fs::rename(&temp, &file);
+    }
+    prune_icon_disk_cache(&dir);
+}
+
+fn prune_icon_disk_cache(dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    let mut files: Vec<(PathBuf, u64, std::time::SystemTime)> = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let metadata = entry.metadata().ok()?;
+            if !metadata.is_file() {
+                return None;
+            }
+            Some((entry.path(), metadata.len(), metadata.modified().ok()?))
+        })
+        .collect();
+    let total_bytes: u64 = files.iter().map(|(_, len, _)| len).sum();
+    if files.len() <= ICON_DISK_CACHE_MAX_FILES && total_bytes <= ICON_DISK_CACHE_MAX_BYTES {
+        return;
+    }
+    files.sort_by_key(|(_, _, modified)| *modified);
+    let mut remaining_files = files.len();
+    let mut remaining_bytes = total_bytes;
+    for (path, len, _) in files {
+        if remaining_files <= ICON_DISK_CACHE_MAX_FILES
+            && remaining_bytes <= ICON_DISK_CACHE_MAX_BYTES
+        {
+            break;
+        }
+        if fs::remove_file(&path).is_ok() {
+            remaining_files -= 1;
+            remaining_bytes = remaining_bytes.saturating_sub(len);
+        }
+    }
+}
+
 #[tauri::command]
 pub fn get_system_icon(
     path: String,
@@ -421,6 +507,13 @@ pub fn get_system_icon(
         }
     }
 
+    if let Some(data_url) = read_icon_disk_cache(&cache_key) {
+        if let Ok(mut cache) = ICON_DATA_URL_CACHE.lock() {
+            cache.put(cache_key, data_url.clone());
+        }
+        return Ok(Some(data_url));
+    }
+
     let Some(icon_path) = resolve_shell_icon_path(&path, is_dir, &extension) else {
         return Ok(None);
     };
@@ -429,6 +522,7 @@ pub fn get_system_icon(
 
     match data_url_result {
         Ok(data_url) => {
+            write_icon_disk_cache(&cache_key, &data_url);
             if let Ok(mut cache) = ICON_DATA_URL_CACHE.lock() {
                 cache.put(cache_key, data_url.clone());
             }
@@ -453,6 +547,33 @@ mod tests {
         assert!(!is_permanent_icon_failure(&PlatformIconError::Provider(
             FileIconError::PathDoesNotExist
         )));
+    }
+
+    #[test]
+    fn ordinary_folders_share_generic_icon_cache_key() {
+        assert_eq!(
+            file_icon_cache_key("D:/Projects/Alpha", true, &None, 18),
+            "dir:generic:18"
+        );
+        assert_eq!(
+            file_icon_cache_key("D:/Other/Beta", true, &None, 18),
+            "dir:generic:18"
+        );
+        assert_ne!(
+            file_icon_cache_key("C:/Users/x/Downloads", true, &None, 18),
+            "dir:generic:18"
+        );
+    }
+
+    #[test]
+    fn disk_cache_file_name_is_stable_hash() {
+        let dir = Path::new("/tmp/icons");
+        let a = icon_disk_cache_file(dir, "ext:txt:18");
+        let b = icon_disk_cache_file(dir, "ext:txt:18");
+        let c = icon_disk_cache_file(dir, "ext:pdf:18");
+        assert_eq!(a, b);
+        assert_ne!(a, c);
+        assert!(a.to_string_lossy().ends_with(".txt"));
     }
 
     #[test]

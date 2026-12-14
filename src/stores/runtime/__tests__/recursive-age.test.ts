@@ -109,6 +109,33 @@ describe('recursive-age store', () => {
     expect(store.getInfo('D:/RE-Lab/target')).toBeUndefined();
   });
 
+  it('refreshes only registered visible folders after TTL', async () => {
+    vi.useFakeTimers();
+    try {
+      invokeMock.mockResolvedValue([{
+        path: 'D:/A', newest_time: NOW, newest_path: 'D:/A/f', complete: true, scanned: 1,
+      }]);
+      const store = useRecursiveAgeStore();
+      const unregister = store.registerVisible('D:/A');
+      await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledTimes(1));
+
+      // Within TTL: periodic refresh is a no-op.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(invokeMock).toHaveBeenCalledTimes(1);
+
+      // Past 60s TTL: visible folder rescans once.
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(invokeMock).toHaveBeenCalledTimes(2);
+
+      unregister();
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(invokeMock).toHaveBeenCalledTimes(2);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('files keep their own modified time', () => {
     const store = useRecursiveAgeStore();
     const file = {

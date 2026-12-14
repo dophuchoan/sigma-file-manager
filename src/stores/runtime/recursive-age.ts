@@ -25,6 +25,7 @@ export interface RecursiveAgeInfo {
 
 const CACHE_TTL_MS = 60_000;
 const MAX_BATCH_PATHS = 60;
+const VISIBLE_REFRESH_MS = 30_000;
 
 /**
  * Folder Age badges reflect the newest descendant activity, not the
@@ -36,6 +37,10 @@ const MAX_BATCH_PATHS = 60;
 export const useRecursiveAgeStore = defineStore('recursive-age', () => {
   const results = ref<Map<string, RecursiveAgeInfo>>(new Map());
   const pendingPaths = new Set<string>();
+  // Paths with a mounted Age badge; only these are refreshed periodically,
+  // so hidden tabs / unmounted columns never trigger rescans.
+  const visiblePaths = new Map<string, number>();
+  let refreshTimer: ReturnType<typeof setInterval> | null = null;
   // Bumped when results land so sort/group computeds re-run once,
   // preserving selection/scroll (entries keep identity).
   const revision = ref(0);
@@ -115,6 +120,44 @@ export const useRecursiveAgeStore = defineStore('recursive-age', () => {
     }
   }
 
+  function refreshVisible(): void {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      return;
+    }
+
+    if (visiblePaths.size > 0) {
+      // requestBatch itself enforces the 60s cache TTL and pending dedupe,
+      // so this only rescans folders whose cached age actually expired.
+      void requestBatch([...visiblePaths.keys()]);
+    }
+  }
+
+  function registerVisible(path: string): () => void {
+    const normalized = normalizePath(path);
+    visiblePaths.set(normalized, (visiblePaths.get(normalized) ?? 0) + 1);
+    void requestBatch([normalized]);
+
+    if (refreshTimer === null) {
+      refreshTimer = setInterval(refreshVisible, VISIBLE_REFRESH_MS);
+    }
+
+    return () => {
+      const count = (visiblePaths.get(normalized) ?? 1) - 1;
+
+      if (count <= 0) {
+        visiblePaths.delete(normalized);
+      }
+      else {
+        visiblePaths.set(normalized, count);
+      }
+
+      if (visiblePaths.size === 0 && refreshTimer !== null) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    };
+  }
+
   function requestForEntries(entries: readonly DirEntry[]): void {
     const folderPaths = entries
       .filter(entry => entry.is_dir)
@@ -165,6 +208,8 @@ export const useRecursiveAgeStore = defineStore('recursive-age', () => {
     getEffectiveModifiedTime,
     requestBatch,
     requestForEntries,
+    registerVisible,
+    refreshVisible,
     invalidate,
     clearAll,
   };

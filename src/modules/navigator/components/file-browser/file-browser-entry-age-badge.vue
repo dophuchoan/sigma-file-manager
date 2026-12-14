@@ -4,8 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
 import { getEntryAge } from './utils/entry-age';
+import { useAgeNow } from './utils/age-now';
 import { useRecursiveAgeStore } from '@/stores/runtime/recursive-age';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { resolveDualLayoutSettings } from '@/modules/navigator/utils/dual-layout-settings';
@@ -33,7 +34,15 @@ const effectiveModifiedTime = computed(() => Math.max(
   props.modifiedTime,
   recursiveInfo.value?.newestTime ?? 0,
 ));
-const age = computed(() => getEntryAge(effectiveModifiedTime.value, Date.now()));
+const now = useAgeNow();
+const age = computed(() => getEntryAge(effectiveModifiedTime.value, now.value));
+// Mounted badge = visible folder: keep its recursive age fresh.
+watchEffect((onCleanup) => {
+  if (props.isDir && props.path && recursiveEnabled.value) {
+    onCleanup(recursiveAgeStore.registerVisible(props.path));
+  }
+});
+
 const title = computed(() => {
   const info = recursiveInfo.value;
 

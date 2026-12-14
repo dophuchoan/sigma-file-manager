@@ -92,6 +92,20 @@ describe('system icon cache', () => {
     })).toBe('path:/usr/share/applications/launcher.desktop:32');
   });
 
+  it('shares one generic icon key for ordinary folders', async () => {
+    const { getSystemIconCacheKey } = await import('@/composables/system-icon-cache');
+
+    expect(getSystemIconCacheKey({
+      path: 'D:/Projects/Alpha', isDir: true, extension: null, size: 18,
+    })).toBe('dir:generic:18');
+    expect(getSystemIconCacheKey({
+      path: 'D:/Other/Beta', isDir: true, extension: null, size: 18,
+    })).toBe('dir:generic:18');
+    expect(getSystemIconCacheKey({
+      path: 'C:/Users/x/Downloads', isDir: true, extension: null, size: 18,
+    })).not.toBe('dir:generic:18');
+  });
+
   it('does not cache generic extension misses for the full session', async () => {
     invokeMock.mockResolvedValue(null);
 
@@ -162,11 +176,9 @@ describe('system icon cache', () => {
 
     const { prefetchSystemIconsForEntries } = await import('@/composables/system-icon-cache');
     const entries = Array.from({ length: 10 }, (_value, entryIndex) => createEntry({
-      name: `Folder ${entryIndex}`,
-      path: `C:/Projects/Folder-${entryIndex}`,
-      is_dir: true,
-      is_file: false,
-      ext: null,
+      name: `app-${entryIndex}.exe`,
+      path: `C:/Apps/app-${entryIndex}.exe`,
+      ext: 'exe',
     }));
 
     prefetchSystemIconsForEntries(entries, [32]);
@@ -176,7 +188,7 @@ describe('system icon cache', () => {
     expect(maxActiveRequestCount).toBe(6);
 
     const firstPendingRequest = pendingRequests.shift();
-    firstPendingRequest?.resolveIcon('folder-icon');
+    firstPendingRequest?.resolveIcon('app-icon');
     await flushPromises();
 
     expect(invokeMock).toHaveBeenCalledTimes(7);
@@ -195,7 +207,7 @@ async function drainPendingRequests(
 ) {
   for (let attemptIndex = 0; attemptIndex < expectedRequestCount; attemptIndex += 1) {
     while (pendingRequests.length > 0) {
-      pendingRequests.shift()?.resolveIcon('folder-icon');
+      pendingRequests.shift()?.resolveIcon('app-icon');
     }
 
     await flushPromises();
