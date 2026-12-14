@@ -72,20 +72,6 @@ pub fn is_windows_store_installation() -> bool {
     false
 }
 
-#[cfg(not(windows))]
-pub fn is_running_in_windows_msix_package() -> bool {
-    false
-}
-
-/// True when running inside any MSIX package (Store or sideloaded custom).
-/// The frontend uses this for the default-file-manager availability note;
-/// it must stay separate from `app_updates_managed_externally`, because the
-/// custom fork's sideloaded MSIX updates itself from the fork's releases.
-#[tauri::command]
-pub fn is_windows_msix_installation() -> bool {
-    is_running_in_windows_msix_package()
-}
-
 #[cfg(windows)]
 pub fn default_file_manager_data_dir() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(|local_app_data| {

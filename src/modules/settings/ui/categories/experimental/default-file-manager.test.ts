@@ -52,7 +52,7 @@ describe('default file manager setting', () => {
   it('shows an unavailable badge and disabled switch for Microsoft Store installations', () => {
     const platformStore = usePlatformStore();
     platformStore.currentPlatform = 'windows';
-    platformStore.isWindowsMsixInstallation = true;
+    platformStore.appUpdatesManagedExternally = true;
     platformStore.supportsDefaultFileManager = false;
 
     const wrapper = mount(DefaultFileManager);

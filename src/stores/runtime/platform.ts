@@ -19,7 +19,6 @@ export function canUseDefaultFileManager(
 export const usePlatformStore = defineStore('platform', () => {
   const currentPlatform = ref<Platform | null>(null);
   const appUpdatesManagedExternally = ref(false);
-  const isWindowsMsixInstallation = ref(false);
   const supportsDefaultFileManager = ref(false);
   const isPortable = ref(false);
   const webviewCompositingDisabled = ref(false);
@@ -28,11 +27,8 @@ export const usePlatformStore = defineStore('platform', () => {
   const isMacOS = computed(() => currentPlatform.value === 'macos');
   const isLinux = computed(() => currentPlatform.value === 'linux');
   const isUnix = computed(() => isMacOS.value || isLinux.value);
-  // Any MSIX package (Store or the sideloaded custom build). Kept separate
-  // from appUpdatesManagedExternally: the custom MSIX updates itself from
-  // the fork's releases, but MSIX restrictions elsewhere still apply.
   const isMicrosoftStoreInstallation = computed(
-    () => isWindows.value && isWindowsMsixInstallation.value,
+    () => isWindows.value && appUpdatesManagedExternally.value,
   );
 
   async function init() {
@@ -44,13 +40,6 @@ export const usePlatformStore = defineStore('platform', () => {
     }
     catch {
       appUpdatesManagedExternally.value = false;
-    }
-
-    try {
-      isWindowsMsixInstallation.value = await invoke<boolean>('is_windows_msix_installation');
-    }
-    catch {
-      isWindowsMsixInstallation.value = false;
     }
 
     try {
@@ -82,7 +71,6 @@ export const usePlatformStore = defineStore('platform', () => {
   return {
     currentPlatform,
     appUpdatesManagedExternally,
-    isWindowsMsixInstallation,
     isWindows,
     isMacOS,
     isLinux,

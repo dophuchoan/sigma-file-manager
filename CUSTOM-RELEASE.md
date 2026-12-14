@@ -39,9 +39,8 @@ it to the Cargo manifests (the Windows build script already does this).
      `-windows-portable.zip`, e.g.
      `Sigma-File-Manager-2.3.1-custom.20-windows-portable.zip`
      containing the portable exe.
-   - MSIX (sideloaded custom) copies are offered the `.msixbundle` asset,
-     e.g. `Sigma-File-Manager-2.3.1-custom.20-windows.msixbundle`. Attach it
-     to every release, or MSIX copies will not see the update.
+   - The `.msixbundle` may be attached for manual installs, but the updater
+     never offers it.
 4. Create a GitHub release on **dophuchoan/sigma-file-manager** with tag
    `v2.3.1-custom.20` (the `v` prefix and the exact version string matter;
    draft releases are ignored by the updater).
