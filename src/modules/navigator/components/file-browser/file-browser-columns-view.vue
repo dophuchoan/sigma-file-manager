@@ -315,6 +315,7 @@ const currentColumnSections = computed<FileBrowserEntrySection[]>(() => {
     ctx.grouping.value,
     Date.now(),
     entry => recursiveAgeStore.getEffectiveModifiedTime(entry),
+    detailSortColumn.value,
   );
 });
 
@@ -331,6 +332,7 @@ function columnSections(column: MillerColumn): FileBrowserEntrySection[] {
     ctx.grouping.value,
     Date.now(),
     entry => recursiveAgeStore.getEffectiveModifiedTime(entry),
+    detailSortColumn.value,
   );
 }
 

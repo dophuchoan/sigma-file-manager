@@ -44,7 +44,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
 import type { CreateLinksResult, LinkCreationKind } from '@/utils/link-operations';
 import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
 import {
@@ -68,6 +68,7 @@ export function useFileBrowserSelection(
   onOpenProperties: (entries: DirEntry[]) => void,
   onRefresh: () => void,
   grouping: () => NavigatorGrouping,
+  sortColumn?: () => ListSortColumn | null,
 ) {
   const { t } = useI18n();
   const route = useRoute();
@@ -213,7 +214,7 @@ export function useFileBrowserSelection(
   }
 
   function getOrderedEntries(): DirEntry[] {
-    return getFileBrowserEntryOrder(entriesRef.value, grouping());
+    return getFileBrowserEntryOrder(entriesRef.value, grouping(), Date.now(), undefined, sortColumn?.());
   }
 
   function selectRange(fromEntry: DirEntry, toEntry: DirEntry, additive = false) {

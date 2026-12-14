@@ -4,7 +4,7 @@
 
 import { FILE_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
 import type { GroupedEntries } from './types';
 
 export type { NavigatorGrouping };
@@ -214,7 +214,12 @@ function createModifiedSections(
   entries: readonly DirEntry[],
   now: number,
   getModifiedTime?: (entry: DirEntry) => number,
+  sortColumn?: ListSortColumn | null,
 ): FileBrowserEntrySection[] {
+  // Timestamp sorts (Age/Modified, Created) are pure time order: a
+  // 1-minute-old file must not sit under a 54-minute-old folder just
+  // because folders come first. Other sorts keep folders-first.
+  const pureTimestampOrder = sortColumn === 'modified' || sortColumn === 'created';
   const entriesBySection = new Map<FileBrowserModifiedSectionId, DirEntry[]>();
 
   for (const entry of entries) {
@@ -236,8 +241,8 @@ function createModifiedSections(
       sectionId,
       MODIFIED_SECTION_LABEL_KEYS[sectionId],
       'none',
-      putDirectoriesFirst(sectionEntries),
-      'split',
+      pureTimestampOrder ? sectionEntries : putDirectoriesFirst(sectionEntries),
+      pureTimestampOrder ? 'file' : 'split',
     )];
   });
 }
@@ -264,6 +269,7 @@ export function getFileBrowserEntrySections(
   grouping: NavigatorGrouping,
   now = Date.now(),
   getModifiedTime?: (entry: DirEntry) => number,
+  sortColumn?: ListSortColumn | null,
 ): FileBrowserEntrySection[] {
   switch (grouping) {
     case 'none':
@@ -271,7 +277,7 @@ export function getFileBrowserEntrySections(
     case 'kind':
       return createKindSections(entries);
     case 'modified':
-      return createModifiedSections(entries, now, getModifiedTime);
+      return createModifiedSections(entries, now, getModifiedTime, sortColumn);
 
     default: {
       const unhandledGrouping: never = grouping;
@@ -284,6 +290,9 @@ export function getFileBrowserEntryOrder(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
   now = Date.now(),
+  getModifiedTime?: (entry: DirEntry) => number,
+  sortColumn?: ListSortColumn | null,
 ): DirEntry[] {
-  return getFileBrowserEntrySections(entries, grouping, now).flatMap(section => section.entries);
+  return getFileBrowserEntrySections(entries, grouping, now, getModifiedTime, sortColumn)
+    .flatMap(section => section.entries);
 }

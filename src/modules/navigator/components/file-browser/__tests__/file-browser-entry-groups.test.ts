@@ -154,6 +154,30 @@ describe('file browser entry groups', () => {
     ]);
   });
 
+  it('keeps pure timestamp order inside modified sections when sorting by modified', () => {
+    const now = new Date(2026, 11, 14, 15, 29).getTime();
+    const entries = sortFileBrowserEntries([
+      createEntry('handover-producer-2026-12-14', {
+        is_dir: true,
+        is_file: false,
+        modified_time: new Date(2026, 11, 14, 14, 33, 18).getTime(),
+      }),
+      createEntry('Sigma-File-Manager-2.3.1-custom.21-setup.exe', {
+        ext: 'exe',
+        modified_time: new Date(2026, 11, 14, 15, 27, 25).getTime(),
+      }),
+    ], 'modified', 'desc');
+
+    expect(getFileBrowserEntrySections(entries, 'modified', now, undefined, 'modified')[0].entries.map(entry => entry.name)).toEqual([
+      'Sigma-File-Manager-2.3.1-custom.21-setup.exe',
+      'handover-producer-2026-12-14',
+    ]);
+    expect(getFileBrowserEntrySections(entries, 'modified', now, undefined, 'name')[0].entries.map(entry => entry.name)).toEqual([
+      'handover-producer-2026-12-14',
+      'Sigma-File-Manager-2.3.1-custom.21-setup.exe',
+    ]);
+  });
+
   it('puts directories first inside each modified section', () => {
     const now = new Date(2026, 5, 10, 15).getTime();
     const entries = [

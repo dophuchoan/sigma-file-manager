@@ -25,7 +25,7 @@ import {
 } from '@/modules/extensions/builtin-commands';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
 import type { DirEntry, DirContents } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
 import type { Tab } from '@/types/workspaces';
 import { useFileBrowserNavigation } from './use-file-browser-navigation';
 import { useFileBrowserSelection } from './use-file-browser-selection';
@@ -87,6 +87,7 @@ export interface UseFileBrowserOptions {
 interface DataSource {
   entries: ComputedRef<DirEntry[]>;
   grouping: ComputedRef<NavigatorGrouping>;
+  sortColumn: ComputedRef<ListSortColumn | null>;
   currentPath: ComputedRef<string>;
   isDirectoryEmpty: ComputedRef<boolean>;
   dirContents: Ref<DirContents | null>;
@@ -183,6 +184,7 @@ function setupNavigationDataSource(
       return entryFilter ? filteredEntries.value.filter(entryFilter) : filteredEntries.value;
     }),
     grouping,
+    sortColumn,
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
     dirContents: navigation.dirContents,
@@ -250,6 +252,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
   return {
     entries: sortedEntries,
     grouping,
+    sortColumn,
     currentPath: computed(() => getBasePath()),
     isDirectoryEmpty,
     dirContents: ref(null),
@@ -361,6 +364,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     },
     dataSource.silentRefresh,
     () => grouping.value,
+    () => dataSource.sortColumn.value,
   );
 
   const virtualLayout = useFileBrowserVirtualLayout({
@@ -369,6 +373,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     entryDescription: options.entryDescription,
     increaseFileViewGaps: () => increaseFileViewGaps.value,
     grouping: () => grouping.value,
+    sortColumn: () => dataSource.sortColumn.value,
   });
   const scrollStateKey = computed(() => options.scrollStateKey?.());
 
@@ -532,6 +537,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     focusedEntry: selection.focusedEntry,
     layout: options.layout,
     grouping: () => grouping.value,
+    sortColumn: () => dataSource.sortColumn.value,
     selectEntryByPath: selection.selectEntryByPath,
     selectRange: selection.selectRange,
     scrollToPath: virtualLayout.scrollToPath,
@@ -544,7 +550,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   function getFirstEntry(entries: DirEntry[]): DirEntry | undefined {
-    return getFileBrowserEntryOrder(entries, grouping.value)[0];
+    return getFileBrowserEntryOrder(entries, grouping.value, Date.now(), undefined, dataSource.sortColumn.value)[0];
   }
 
   function getFocusedEntryRect(): DOMRect | null {

@@ -4,7 +4,7 @@
 
 import { nextTick, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
 import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
 
 const ROW_TOLERANCE_PX = 30;
@@ -17,6 +17,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   focusedEntry: Ref<DirEntry | null>;
   layout: () => 'list' | 'grid' | 'columns' | undefined;
   grouping: () => NavigatorGrouping;
+  sortColumn?: () => ListSortColumn | null;
   selectEntryByPath: (path: string) => boolean;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
   scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
@@ -67,7 +68,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   }
 
   function getNavigationEntries(): DirEntry[] {
-    return getFileBrowserEntryOrder(options.entries.value, options.grouping());
+    return getFileBrowserEntryOrder(options.entries.value, options.grouping(), Date.now(), undefined, options.sortColumn?.());
   }
 
   async function applyNavigationTarget(entry: DirEntry, extendSelection: boolean) {
