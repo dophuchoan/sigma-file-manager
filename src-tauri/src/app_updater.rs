@@ -300,11 +300,23 @@ fn sanitize_download_file_name(name: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
-fn validate_download_file_name(name: &str, portable: bool) -> Result<String, String> {
+#[cfg(any(target_os = "windows", test))]
+fn is_windows_msix_download_name(file_name: &str) -> bool {
+    let lower = file_name.to_ascii_lowercase();
+    lower.ends_with(".msixbundle") || lower.ends_with(".msix")
+}
+
+fn validate_download_file_name(name: &str, portable: bool, msix: bool) -> Result<String, String> {
     let safe_name = sanitize_download_file_name(name)?;
     if portable && !is_allowed_portable_download_file_name(&safe_name) {
         return Err("Invalid portable update file name".to_string());
     }
+    #[cfg(any(target_os = "windows", test))]
+    if msix && !is_windows_msix_download_name(&safe_name) {
+        return Err("Invalid MSIX update file name".to_string());
+    }
+    #[cfg(not(any(target_os = "windows", test)))]
+    let _ = msix;
     Ok(safe_name)
 }
 
@@ -461,11 +473,30 @@ fn build_http_client(timeout_secs: u64) -> Result<reqwest::Client, reqwest::Erro
 }
 
 #[cfg(any(target_os = "windows", test))]
-fn pick_windows_release_asset(assets: &[Value], portable: bool) -> Option<(String, String)> {
+fn pick_windows_release_asset(
+    assets: &[Value],
+    portable: bool,
+    msix: bool,
+) -> Option<(String, String)> {
+    if msix {
+        return pick_windows_msix_asset(assets);
+    }
     if portable {
         return pick_windows_portable_asset(assets);
     }
     pick_windows_setup_asset(assets)
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn pick_windows_msix_asset(assets: &[Value]) -> Option<(String, String)> {
+    assets.iter().find_map(|asset| {
+        let name = asset.get("name")?.as_str()?;
+        if !is_windows_msix_download_name(name) {
+            return None;
+        }
+        let url = asset.get("browser_download_url")?.as_str()?.to_string();
+        Some((url, name.to_string()))
+    })
 }
 
 #[cfg(any(target_os = "windows", test))]
@@ -505,12 +536,20 @@ fn pick_windows_portable_asset(assets: &[Value]) -> Option<(String, String)> {
 }
 
 #[cfg(target_os = "windows")]
-fn pick_release_installer_asset(assets: &[Value], portable: bool) -> Option<(String, String)> {
-    pick_windows_release_asset(assets, portable)
+fn pick_release_installer_asset(
+    assets: &[Value],
+    portable: bool,
+    msix: bool,
+) -> Option<(String, String)> {
+    pick_windows_release_asset(assets, portable, msix)
 }
 
 #[cfg(target_os = "linux")]
-fn pick_release_installer_asset(assets: &[Value], _portable: bool) -> Option<(String, String)> {
+fn pick_release_installer_asset(
+    assets: &[Value],
+    _portable: bool,
+    _msix: bool,
+) -> Option<(String, String)> {
     pick_linux_release_asset(assets, cfg!(feature = "cef"))
 }
 
@@ -538,14 +577,24 @@ fn pick_linux_chromium_appimage_asset(assets: &[Value]) -> Option<(String, Strin
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-fn pick_release_installer_asset(_assets: &[Value], _portable: bool) -> Option<(String, String)> {
+fn pick_release_installer_asset(
+    _assets: &[Value],
+    _portable: bool,
+    _msix: bool,
+) -> Option<(String, String)> {
     None
 }
 
 fn is_managed_by_external_package_manager() -> bool {
-    std::env::var_os("SNAP").is_some()
-        || std::env::var_os("FLATPAK_ID").is_some()
-        || crate::windows_installation::is_windows_store_installation()
+    // Custom-fork builds are never distributed through the Microsoft Store,
+    // so an MSIX package running this code is the sideloaded custom build
+    // and updates itself from the fork's GitHub releases. The package
+    // family name cannot distinguish it from a Store install anyway: the
+    // custom MSIX deliberately reuses the Store package identity
+    // (6609AlekseyHoffman.SigmaFileManager) so it upgrades in place.
+    // MSIX-ness for other features is reported separately via
+    // `windows_installation::is_windows_msix_installation`.
+    std::env::var_os("SNAP").is_some() || std::env::var_os("FLATPAK_ID").is_some()
 }
 
 #[tauri::command]
@@ -601,9 +650,10 @@ pub async fn check_for_updates(current_version: String) -> Result<UpdateCheckRes
     let releases = parse_github_releases(&body);
 
     let portable = crate::app_dirs::is_portable();
+    let msix = crate::windows_installation::is_running_in_windows_msix_package();
     let Some((release, installer_download_url, installer_file_name)) =
         pick_best_installable_upgrade(releases, &current_version, |assets| {
-            pick_release_installer_asset(assets, portable)
+            pick_release_installer_asset(assets, portable, msix)
         })
     else {
         return Ok(UpdateCheckResult {
@@ -639,7 +689,11 @@ pub async fn download_release_installer(
 
     let validated_url = validate_github_release_download_url(&download_url)?;
     let portable_app_dir = crate::app_dirs::portable_mode().map(|mode| mode.app_dir.as_path());
-    let safe_file_name = validate_download_file_name(&file_name, portable_app_dir.is_some())?;
+    let safe_file_name = validate_download_file_name(
+        &file_name,
+        portable_app_dir.is_some(),
+        crate::windows_installation::is_running_in_windows_msix_package(),
+    )?;
     let download_dir = resolve_download_dir(portable_app_dir, dirs::download_dir())?;
 
     if !download_dir.exists() {
@@ -763,11 +817,48 @@ mod tests {
     }
 
     fn installed_windows_asset(assets: &[Value]) -> Option<(String, String)> {
-        pick_windows_release_asset(assets, false)
+        pick_windows_release_asset(assets, false, false)
     }
 
     fn portable_windows_asset(assets: &[Value]) -> Option<(String, String)> {
-        pick_windows_release_asset(assets, true)
+        pick_windows_release_asset(assets, true, false)
+    }
+
+    fn msix_windows_asset(assets: &[Value]) -> Option<(String, String)> {
+        pick_windows_release_asset(assets, false, true)
+    }
+
+    #[test]
+    fn msix_copy_is_offered_the_msixbundle() {
+        let mut release = release_with_setup_and_portable_assets();
+        release.assets.push(serde_json::json!({
+            "name": "Sigma-File-Manager-2.3.0-windows.msixbundle",
+            "browser_download_url": "https://example.com/bundle.msixbundle"
+        }));
+        let upgrade = pick_best_installable_upgrade(vec![release], "2.2.0", msix_windows_asset)
+            .expect("expected upgrade");
+        assert_eq!(upgrade.1, "https://example.com/bundle.msixbundle");
+        assert_eq!(
+            upgrade.2,
+            "Sigma-File-Manager-2.3.0-windows.msixbundle"
+        );
+    }
+
+    #[test]
+    fn msix_copy_skips_releases_without_an_msixbundle() {
+        let upgrade = pick_best_installable_upgrade(
+            vec![release_with_setup_and_portable_assets()],
+            "2.2.0",
+            msix_windows_asset,
+        );
+        assert!(upgrade.is_none());
+    }
+
+    #[test]
+    fn msix_download_name_validation_rejects_other_installers() {
+        assert!(validate_download_file_name("Sigma.msixbundle", false, true).is_ok());
+        assert!(validate_download_file_name("Sigma-windows-setup.exe", false, true).is_err());
+        assert!(validate_download_file_name("Sigma-windows-setup.exe", false, false).is_ok());
     }
 
     #[test]
@@ -1184,22 +1275,23 @@ mod tests {
             true
         ));
 
-        assert!(validate_download_file_name("Sigma-Setup.exe", false).is_ok());
-        assert!(validate_download_file_name("notes.txt", true).is_err());
+        assert!(validate_download_file_name("Sigma-Setup.exe", false, false).is_ok());
+        assert!(validate_download_file_name("notes.txt", true, false).is_err());
         #[cfg(target_os = "windows")]
         assert!(
-            validate_download_file_name("Sigma-File-Manager-2.3.0-windows-portable.zip", true)
+            validate_download_file_name("Sigma-File-Manager-2.3.0-windows-portable.zip", true, false)
                 .is_ok()
         );
         #[cfg(all(target_os = "linux", not(feature = "cef")))]
         assert!(
-            validate_download_file_name("Sigma-File-Manager-2.3.0-linux.AppImage", true).is_ok()
+            validate_download_file_name("Sigma-File-Manager-2.3.0-linux.AppImage", true, false).is_ok()
         );
         #[cfg(all(target_os = "linux", feature = "cef"))]
         assert!(
             validate_download_file_name(
                 "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
-                true
+                true,
+                false
             )
             .is_ok()
         );

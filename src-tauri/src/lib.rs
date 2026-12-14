@@ -383,6 +383,7 @@ pub fn run() {
             app_updater::check_for_updates,
             app_updater::download_release_installer,
             app_updater::app_updates_managed_externally,
+            windows_installation::is_windows_msix_installation,
             webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,
             system_tray::update_tray_shortcut,
